@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Investment Simulator — PropAgent AI{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <h1 class="text-xl font-semibold text-navy">Investment &amp; Rental Yield Simulator</h1>
+  <div class="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-2.5 rounded-lg text-xs">{{ disclaimer }} {{ tax_notice }}</div>
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <form method="post" class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div><label class="text-xs text-slate-600">Purchase Price (PKR)</label><input type="number" name="purchase_price_pkr" value="{{ defaults.purchase_price_pkr }}" class="w-full px-3 py-1.5 border border-slate-300 rounded text-sm" /></div>
+      <div><label class="text-xs text-slate-600">Monthly Rent (PKR)</label><input type="number" name="monthly_rent_pkr" value="{{ defaults.monthly_rent_pkr }}" class="w-full px-3 py-1.5 border border-slate-300 rounded text-sm" /></div>
+      <div><label class="text-xs text-slate-600">Tx Costs (%)</label><input type="number" step="0.5" name="transaction_cost_pct" value="{{ defaults.transaction_cost_pct }}" class="w-full px-3 py-1.5 border border-slate-300 rounded text-sm" /></div>
+      <div><label class="text-xs text-slate-600">Vacancy (%)</label><input type="number" step="0.5" name="vacancy_rate_pct" value="{{ defaults.vacancy_rate_pct }}" class="w-full px-3 py-1.5 border border-slate-300 rounded text-sm" /></div>
+      <button type="submit" class="w-full bg-navy text-white py-2 rounded-lg text-sm font-medium">Recalculate</button>
+    </form>
+    {% if sim_res.result %}
+    {% set s = sim_res.result %}
+    <div class="lg:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-3 h-fit">
+      <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Gross Yield</p><p class="text-xl font-bold text-navy">{{ s.gross_yield_pct }}%</p></div>
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4"><p class="text-xs text-slate-600">Net Yield</p><p class="text-xl font-bold text-emerald-700">{{ s.net_yield_pct }}%</p></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Monthly Cash Flow</p><p class="text-base font-bold text-navy">{{ format_pkr(s.monthly_cash_flow_pkr) }}</p></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Payback</p><p class="text-base font-bold text-navy">{{ s.payback_years or 'N/A' }} yrs</p></div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

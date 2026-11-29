@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Settings, Alerts &amp; Reports — PropAgent AI{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <h1 class="text-xl font-semibold text-navy">Watchlist, Alerts, Reports &amp; Privacy</h1>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+      <h2 class="font-semibold text-navy text-sm">In-App Alerts ({{ alerts|length }})</h2>
+      {% for a in alerts %}
+        <div class="p-3 border rounded-lg text-xs flex justify-between items-center">
+          <span>{{ a.message }}</span>
+          {% if not a.is_read %}
+          <form method="post" action="{{ url_for('portal.mark_alert_read', alert_id=a.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="px-2 py-1 border rounded">Mark read</button>
+          </form>
+          {% endif %}
+        </div>
+      {% else %}
+        <p class="text-xs text-slate-500">No alerts yet.</p>
+      {% endfor %}
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+      <h2 class="font-semibold text-navy text-sm">Generate Research Report</h2>
+      <form method="post" action="{{ url_for('portal.generate_report') }}" class="flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="text" name="title" value="Lahore Property Research Report" class="flex-1 px-3 py-1.5 border border-slate-300 rounded text-sm" />
+        <select name="format" class="px-2 py-1.5 border border-slate-300 rounded text-sm">
+          <option value="pdf">PDF</option>
+          <option value="html">HTML</option>
+        </select>
+        <button type="submit" class="bg-navy text-white px-4 py-1.5 rounded text-sm">Generate</button>
+      </form>
+      {% for r in reports %}
+        <div class="flex justify-between items-center p-2 border rounded text-xs">
+          <span>{{ r.title }} ({{ r.format|upper }})</span>
+          <a href="{{ url_for('portal.download_report', report_id=r.id) }}" class="text-emerald-700 font-medium hover:underline">Download</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

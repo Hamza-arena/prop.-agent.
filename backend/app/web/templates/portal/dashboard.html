@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — PropAgent AI{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <h1 class="text-xl font-semibold text-navy">Research Dashboard</h1>
+    <span class="text-xs text-slate-500">Role: {{ current_role_name }}</span>
+  </div>
+  {% if coverage.has_synthetic_data %}
+  <div class="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-2.5 rounded-lg text-xs">
+    <strong>Illustrative — not real market data:</strong> {{ coverage.synthetic_properties }} synthetic records loaded.
+  </div>
+  {% endif %}
+  <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Market Listings</p><p class="text-2xl font-bold text-navy">{{ coverage.total_properties }}</p></div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Saved Properties</p><p class="text-2xl font-bold text-navy">{{ saved_count }}</p></div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Unread Alerts</p><p class="text-2xl font-bold text-emerald-700">{{ alerts_count }}</p></div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">AI Quota Today</p><p class="text-2xl font-bold text-navy">{% if quota %}{{ quota.daily_used }} / {{ quota.daily_ai_limit }}{% else %}0 / 20{% endif %}</p></div>
+  </div>
+</div>
+{% endblock %}

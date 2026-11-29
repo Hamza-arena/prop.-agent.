@@ -3,7 +3,7 @@
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.api.v1.auth import hash_password, verify_password
+from app.core.security import hash_password, verify_password
 from app.data_pipeline.pipeline import ingest_listings
 from app.db.base import Base
 from app.db.models.auth import Role, User
@@ -112,5 +112,5 @@ def test_saved_search_triggers_alert_on_matching_ingestion() -> None:
 
 def test_password_hashing_verification() -> None:
     hashed = hash_password("MySecretPassword99")
-    assert verify_password("MySecretPassword99", hashed) is True
-    assert verify_password("WrongPassword", hashed) is False
+    assert verify_password("MySecretPassword99", hashed) == (True, False)
+    assert verify_password("WrongPassword", hashed) == (False, False)

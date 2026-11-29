@@ -138,10 +138,14 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
 
     # Register blueprints
     from app.web.admin_access import admin_access_bp
+    from app.web.admin_data import admin_data_bp
     from app.web.auth import auth_bp
+    from app.web.portal import portal_bp
 
     app.register_blueprint(auth_bp)
+    app.register_blueprint(portal_bp)
     app.register_blueprint(admin_access_bp)
+    app.register_blueprint(admin_data_bp)
 
     @app.get("/health")
     def health() -> Response:

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Document Completeness &amp; Red-Flag Extraction — PropAgent AI{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <h1 class="text-xl font-semibold text-navy">Document Completeness &amp; Red-Flag Extraction</h1>
+  <div role="alert" class="bg-amber-50 border border-amber-300 text-amber-950 px-4 py-3 rounded-lg text-xs">
+    <strong>Important Legal Limitation:</strong> {{ ocr_disclaimer }}
+  </div>
+  <form method="post" enctype="multipart/form-data" class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="flex flex-wrap gap-3 items-center text-xs">
+      <select name="document_type" class="px-3 py-2 border border-slate-300 rounded-lg">
+        <option value="allotment_letter">Allotment Letter</option>
+        <option value="sale_deed">Sale Deed / Registry</option>
+        <option value="noc">Society NOC</option>
+      </select>
+      <label class="flex items-center gap-2">
+        <input type="checkbox" name="consent_granted" value="1" required /> I consent to encrypted temporary storage (90-day retention).
+      </label>
+    </div>
+    <div class="flex gap-2 items-center">
+      <input type="file" name="file" required class="text-sm" />
+      <button type="submit" class="bg-navy text-white px-4 py-2 rounded-lg text-sm">Upload &amp; Extract</button>
+    </div>
+  </form>
+
+  <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
+    <h2 class="font-semibold text-navy text-sm">Your Uploaded Documents ({{ docs|length }})</h2>
+    {% for d in docs %}
+    <div class="flex items-center justify-between border border-slate-200 rounded-lg p-3 text-xs">
+      <div>
+        <p class="font-medium text-navy">{{ d.filename }} ({{ d.document_type }})</p>
+        <p class="text-slate-500">Completeness: {{ (d.completeness_score * 100)|round(0) }}% • Red flags: {{ d.red_flags|length }}</p>
+      </div>
+      <form method="post" action="{{ url_for('portal.delete_document', document_id=d.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="px-2.5 py-1 bg-red-50 text-red-700 border border-red-200 rounded">Delete</button>
+      </form>
+    </div>
+    {% else %}
+      <p class="text-xs text-slate-500">No documents uploaded yet.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

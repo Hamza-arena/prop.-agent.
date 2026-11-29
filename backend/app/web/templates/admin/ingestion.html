@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Admin Ingestion &amp; Coverage — PropAgent AI{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <h1 class="text-xl font-semibold text-navy">Data Ingestion &amp; Market Coverage</h1>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <form method="post" enctype="multipart/form-data" class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="mode" value="upload" />
+      <h2 class="font-semibold text-navy text-sm">Upload CSV / JSON</h2>
+      <input type="file" name="file" accept=".csv,.json" required class="text-sm" />
+      <button type="submit" class="bg-navy text-white px-4 py-2 rounded-lg text-sm">Upload &amp; Ingest</button>
+    </form>
+    <form method="post" class="bg-white border border-slate-200 rounded-xl p-5 grid grid-cols-2 gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="mode" value="manual" />
+      <h2 class="font-semibold text-navy text-sm col-span-2">Manual Entry</h2>
+      <input type="text" name="title" placeholder="Title" required class="col-span-2 px-3 py-1.5 border rounded text-sm" />
+      <input type="text" name="location" placeholder="Location (e.g. DHA Phase 6 Lahore)" required class="px-3 py-1.5 border rounded text-sm" />
+      <select name="property_type" class="px-3 py-1.5 border rounded text-sm"><option value="house">House</option><option value="plot">Plot</option><option value="apartment">Apartment</option></select>
+      <input type="text" name="price" placeholder="Price (e.g. 5 crore)" required class="px-3 py-1.5 border rounded text-sm" />
+      <input type="text" name="area_value" placeholder="Area (e.g. 10)" required class="px-3 py-1.5 border rounded text-sm" />
+      <button type="submit" class="col-span-2 bg-navy text-white py-2 rounded-lg text-sm">Ingest Listing</button>
+    </form>
+  </div>
+  <div class="bg-white border border-slate-200 rounded-xl p-5 overflow-x-auto">
+    <h2 class="font-semibold text-navy text-sm mb-3">Market Coverage ({{ coverage.total_properties }} properties)</h2>
+    <table class="w-full text-xs text-left">
+      <thead class="border-b"><tr><th class="py-1.5 pr-4">Area</th><th class="py-1.5 pr-4">Type</th><th class="py-1.5 pr-4">Total</th><th class="py-1.5">Level</th></tr></thead>
+      <tbody>
+        {% for row in coverage.areas %}
+        <tr class="border-b border-slate-100"><td class="py-1.5 pr-4">{{ row.area }}</td><td class="py-1.5 pr-4">{{ row.property_type }}</td><td class="py-1.5 pr-4">{{ row.total_count }}</td><td class="py-1.5">{{ row.coverage_level }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Property Discovery — PropAgent AI{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <form method="get" action="{{ url_for('portal.discover') }}" class="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-6 gap-2 shadow-sm">
+    <input type="text" name="q" value="{{ query }}" placeholder='Try: "DHA Lahore mein 2 crore ke andar 10 marla ghar"' class="sm:col-span-2 px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+    <select name="purpose" class="px-3 py-2 border border-slate-300 rounded-lg text-sm">
+      <option value="sale" {% if purpose == 'sale' %}selected{% endif %}>Buy (Sale)</option>
+      <option value="rent" {% if purpose == 'rent' %}selected{% endif %}>Rent</option>
+    </select>
+    <select name="property_type" class="px-3 py-2 border border-slate-300 rounded-lg text-sm">
+      <option value="">All Types</option>
+      <option value="house" {% if property_type == 'house' %}selected{% endif %}>House</option>
+      <option value="plot" {% if property_type == 'plot' %}selected{% endif %}>Plot</option>
+      <option value="apartment" {% if property_type == 'apartment' %}selected{% endif %}>Apartment</option>
+    </select>
+    <input type="number" step="0.5" name="max_crore" value="{{ max_crore }}" placeholder="Max Crore" class="px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+    <button type="submit" class="bg-navy text-white rounded-lg text-sm font-medium py-2">Search</button>
+  </form>
+
+  {% set res = agent_result.result %}
+  <div class="flex items-center justify-between text-xs text-slate-600">
+    <span>Showing {{ res.items|length if res else 0 }} of {{ res.total_matches if res else 0 }} listings</span>
+    {% if agent_result.warnings %}<span class="text-amber-800">{{ agent_result.warnings|join(' ') }}</span>{% endif %}
+  </div>
+
+  {% if res and res.items %}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% for item in res.items %}
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between space-y-3">
+      <div>
+        <div class="flex justify-between text-[11px] mb-1">
+          <span class="uppercase font-medium px-2 py-0.5 rounded bg-slate-100 text-navy">{{ item.property_type }}</span>
+          {% if item.is_synthetic %}<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900">Illustrative</span>{% endif %}
+        </div>
+        <a href="{{ url_for('portal.property_detail', property_id=item.property_id) }}" class="font-semibold text-navy text-sm hover:underline">{{ item.title }}</a>
+        <p class="text-xs text-slate-500 mt-1">{{ item.location_name }}</p>
+      </div>
+      <div class="pt-3 border-t border-slate-100 flex items-end justify-between">
+        <div>
+          <p class="text-[11px] text-slate-500">Asking price</p>
+          <p class="text-base font-semibold text-emerald-700" title="PKR {{ item.price_pkr }}">{{ item.price_formatted }}</p>
+        </div>
+        <form method="post" action="{{ url_for('portal.save_property') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="property_id" value="{{ item.property_id }}" />
+          <button type="submit" class="text-xs px-2.5 py-1 border border-slate-300 rounded hover:bg-slate-50">Save</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="bg-white border border-slate-200 rounded-xl p-6 text-center text-sm text-slate-600">
+    No matching listings found.
+    {% if res and res.relaxed_suggestions %}
+      <p class="mt-2 text-xs text-navy">Try: {{ res.relaxed_suggestions|map(attribute='description')|join(' | ') }}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

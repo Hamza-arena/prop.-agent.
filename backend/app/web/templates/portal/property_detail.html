@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ prop.title }} — PropAgent AI{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <a href="{{ url_for('portal.discover') }}" class="text-xs text-navy hover:underline">&larr; Back to Discovery</a>
+  <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-wrap justify-between gap-4">
+    <div>
+      <h1 class="text-xl font-semibold text-navy">{{ prop.title }}</h1>
+      <p class="text-sm text-slate-600">{{ loc.society if loc else prop.raw_location_text }} {{ loc.phase or '' if loc else '' }}</p>
+      <p class="text-xs text-slate-500 mt-2">{{ prop.description }}</p>
+    </div>
+    <div class="text-right">
+      <p class="text-xs text-slate-500">Asking price</p>
+      <p class="text-2xl font-bold text-navy">{{ price_formatted }}</p>
+      <p class="text-xs text-slate-500">{{ prop.original_area_value }} {{ prop.original_area_unit }} ({{ prop.area_sqft }} sq ft)</p>
+    </div>
+  </div>
+
+  {% if val_res.result %}
+  {% set v = val_res.result %}
+  <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-3">
+    <div class="flex justify-between items-center">
+      <h2 class="font-semibold text-navy">Fair-Value Estimate</h2>
+      <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-navy">{{ v.range_badge }} ({{ v.asking_vs_estimate_pct }}%)</span>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+      <div class="p-3 bg-slate-50 rounded-lg"><p class="text-xs text-slate-500">Estimate</p><p class="font-semibold">{{ v.estimate_formatted }}</p></div>
+      <div class="p-3 bg-slate-50 rounded-lg"><p class="text-xs text-slate-500">Range</p><p class="font-semibold">{{ v.low_formatted }} — {{ v.high_formatted }}</p></div>
+      <div class="p-3 bg-slate-50 rounded-lg"><p class="text-xs text-slate-500">Confidence</p><p class="font-semibold capitalize">{{ val_res.confidence }} ({{ v.comparables_count }} comps)</p></div>
+    </div>
+    <p class="text-xs text-slate-500">{{ valuation_disclaimer }}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

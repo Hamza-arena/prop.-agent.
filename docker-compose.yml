@@ -25,33 +25,29 @@ services:
       timeout: 3s
       retries: 10
 
-  api:
+  web:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    env_file:
-      - .env.example
     environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:-dev-only-secret-key-change-in-production-32chars}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-propagent}:${POSTGRES_PASSWORD:-propagent_dev_password}@db:5432/${POSTGRES_DB:-propagent}
       REDIS_URL: redis://redis:6379/0
+      FLASK_APP: wsgi:app
     ports:
-      - "8000:8000"
+      - "5000:5000"
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
-    volumes:
-      - ./backend:/app
-      - ./data:/data
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    command: sh -c "alembic upgrade head && flask seed-reference && flask --app wsgi:app run --host 0.0.0.0 --port 5000"
 
   worker:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    env_file:
-      - .env.example
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-propagent}:${POSTGRES_PASSWORD:-propagent_dev_password}@db:5432/${POSTGRES_DB:-propagent}
       REDIS_URL: redis://redis:6379/0
@@ -60,25 +56,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    volumes:
-      - ./backend:/app
-      - ./data:/data
     command: celery -A app.workers.celery_app worker --loglevel=info
-
-  web:
-    build:
-      context: ./web
-      dockerfile: Dockerfile
-    environment:
-      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000/api/v1
-    ports:
-      - "3000:3000"
-    depends_on:
-      - api
-    volumes:
-      - ./web:/app
-      - /app/node_modules
-    command: npm run dev
 
 volumes:
   pgdata:

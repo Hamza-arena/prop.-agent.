@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Compare — PropAgent AI{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <h1 class="text-xl font-semibold text-navy">Comparison Workspace</h1>
+  <form method="get" class="bg-white border border-slate-200 rounded-xl p-4 flex gap-2">
+    <input type="text" name="ids" value="{{ ids_text }}" placeholder="Property IDs (e.g. 1, 2, 3)" class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+    <button type="submit" class="bg-navy text-white px-4 py-2 rounded-lg text-sm">Compare</button>
+  </form>
+  {% if rows %}
+  <div class="bg-white border border-slate-200 rounded-xl p-4 overflow-x-auto">
+    <table class="w-full text-xs text-left">
+      <thead class="border-b border-slate-200 text-slate-600">
+        <tr><th class="py-2 pr-4">Property</th><th class="py-2 pr-4">Location</th><th class="py-2 pr-4">Size</th><th class="py-2 pr-4">Asking</th><th class="py-2 pr-4">Estimate</th><th class="py-2">Est. Net Yield</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for r in rows %}
+        <tr>
+          <td class="py-2 pr-4 font-medium text-navy">#{{ r.property_id }} {{ r.title }}</td>
+          <td class="py-2 pr-4">{{ r.location_name }}</td>
+          <td class="py-2 pr-4">{{ r.area_label }}</td>
+          <td class="py-2 pr-4 font-semibold">{{ r.asking_formatted }}</td>
+          <td class="py-2 pr-4">{{ r.estimate_formatted }}</td>
+          <td class="py-2 text-emerald-700 font-semibold">{{ r.net_yield_pct }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

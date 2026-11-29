@@ -24,8 +24,21 @@
       <a href="{{ url_for('index') }}" class="font-semibold text-base tracking-tight">PropAgent AI</a>
       <span class="text-xs text-slate-300 bg-white/10 px-2.5 py-0.5 rounded">City: {{ current_city }}</span>
     </div>
-    <nav class="flex items-center gap-4 text-xs sm:text-sm">
+    <nav class="flex flex-wrap items-center gap-3.5 text-xs sm:text-sm">
       {% if current_user.is_authenticated %}
+        <a href="{{ url_for('portal.dashboard') }}" class="hover:text-emerald-300">Dashboard</a>
+        <a href="{{ url_for('portal.discover') }}" class="hover:text-emerald-300">Discover</a>
+        <a href="{{ url_for('portal.assistant') }}" class="hover:text-emerald-300">Assistant</a>
+        <a href="{{ url_for('portal.compare') }}" class="hover:text-emerald-300">Compare</a>
+        <a href="{{ url_for('portal.simulator') }}" class="hover:text-emerald-300">Simulator</a>
+        <a href="{{ url_for('portal.documents') }}" class="hover:text-emerald-300">Documents</a>
+        <a href="{{ url_for('portal.settings') }}" class="hover:text-emerald-300">Settings</a>
+        {% if 'admin.data.import' in effective_permissions %}
+          <a href="{{ url_for('admin_data.ingestion') }}" class="hover:text-emerald-300">Ingestion</a>
+        {% endif %}
+        {% if 'admin.review_queue.resolve' in effective_permissions %}
+          <a href="{{ url_for('admin_data.review_queue') }}" class="hover:text-emerald-300">Queue</a>
+        {% endif %}
         {% if 'admin.users.view' in effective_permissions %}
           <a href="{{ url_for('admin_access.list_users') }}" class="hover:text-emerald-300">Users</a>
         {% elif current_role_name == 'co_admin' %}
@@ -38,7 +51,6 @@
           <a href="{{ url_for('admin_access.audit_viewer') }}" class="hover:text-emerald-300">Audit</a>
         {% endif %}
         <a href="{{ url_for('auth.profile') }}" class="hover:text-emerald-300">{{ current_user.full_name }}</a>
-        <a href="{{ url_for('auth.active_sessions') }}" class="hover:text-emerald-300">Sessions</a>
         <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <button type="submit" class="bg-white/15 hover:bg-white/25 px-3 py-1 rounded text-xs">Logout</button>

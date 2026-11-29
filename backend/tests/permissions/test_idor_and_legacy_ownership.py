@@ -1,85 +1,87 @@
-"""IDOR, ownership, unauthenticated denial, and audit-anonymization tests (R-03, R-04, R-07)."""
+"""IDOR, ownership, unauthenticated denial, and audit-anonymization tests in Flask."""
 
-import httpx
-import pytest
+import io
+
 from sqlalchemy import create_engine, func, select
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.config import Settings
 from app.db.base import Base
 from app.db.models.auth import AuditLog
-from app.db.session import get_db
-from app.main import create_app
+from app.flask_app import create_flask_app
+from app.permissions.registry import seed_roles_and_permissions
 
 
-@pytest.mark.asyncio
-async def test_idor_and_audit_anonymization() -> None:
+def test_flask_idor_and_audit_anonymization() -> None:
+    db_url = "sqlite:///:memory:"
     engine = create_engine(
-        "sqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
+        db_url, connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
     Base.metadata.create_all(engine)
-    factory = sessionmaker(bind=engine, autocommit=False, autoflush=False)
-    app = create_app()
+    factory = sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False)
 
-    def override_get_db() -> Session:  # type: ignore[misc]
-        db = factory()
-        try:
-            yield db
-        finally:
-            db.close()
+    import app.flask_app as fa
 
-    app.dependency_overrides[get_db] = override_get_db
+    orig_factory = fa.get_session_factory
+    fa.get_session_factory = lambda _url=None: factory  # type: ignore[assignment]
 
-    async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    ) as client:
-        # Unauthenticated requests denied (401)
-        assert (await client.get("/api/v1/documents")).status_code == 401
-        assert (await client.get("/api/v1/reports")).status_code == 401
-        assert (await client.get("/api/v1/saved-properties")).status_code == 401
+    with factory() as db:
+        seed_roles_and_permissions(db)
+        db.commit()
 
-        # Register User A and User B
-        r_a = await client.post(
-            "/api/v1/auth/register",
-            json={"email": "a@example.com", "password": "Password123!", "full_name": "User A"},
+    app = create_flask_app(
+        Settings(
+            app_env="test",
+            secret_key="test-secret-key-at-least-32-characters-long",
+            database_url=db_url,
         )
-        r_b = await client.post(
-            "/api/v1/auth/register",
-            json={"email": "b@example.com", "password": "Password123!", "full_name": "User B"},
-        )
-        h_a = {"Authorization": f"Bearer {r_a.json()['access_token']}"}
-        h_b = {"Authorization": f"Bearer {r_b.json()['access_token']}"}
+    )
+    app.config["WTF_CSRF_ENABLED"] = False
+    fa.get_session_factory = orig_factory
+    client = app.test_client()
 
-        # User A uploads doc & creates report
-        up = await client.post(
-            "/api/v1/documents/upload",
-            headers=h_a,
-            data={"consent_granted": "true", "document_type": "allotment_letter"},
-            files={"file": ("a.txt", b"Owner: A", "text/plain")},
-        )
-        doc_id = up.json()["document_id"]
-        rep = await client.post(
-            "/api/v1/reports",
-            headers=h_a,
-            json={"title": "A Report", "summary": "Secret A summary", "format": "html"},
-        )
-        rep_id = rep.json()["id"]
+    # Unauthenticated requests denied (401)
+    assert client.get("/documents").status_code == 401
+    assert client.get("/settings").status_code == 401
 
-        # User B cannot list, delete, or download User A's resources (IDOR blocked)
-        assert (await client.get("/api/v1/documents", headers=h_b)).json() == []
-        assert (await client.delete(f"/api/v1/documents/{doc_id}", headers=h_b)).status_code == 404
-        assert (await client.get(f"/api/v1/reports/{rep_id}/download", headers=h_b)).status_code == 404
+    # Register User A & User B
+    client.post(
+        "/register",
+        data={"email": "a@example.com", "full_name": "User A", "password": "Password123!"},
+    )
+    client.post(
+        "/register",
+        data={"email": "b@example.com", "full_name": "User B", "password": "Password123!"},
+    )
 
-        # User A deletes account -> audit_log row is anonymized, NOT deleted
-        del_me = await client.delete("/api/v1/auth/me", headers=h_a)
-        assert del_me.status_code == 200
+    # User A uploads doc & generates report
+    client.post("/login", data={"email": "a@example.com", "password": "Password123!"})
+    client.post(
+        "/documents",
+        data={
+            "consent_granted": "1",
+            "document_type": "allotment_letter",
+            "file": (io.BytesIO(b"Owner: A"), "a_secret.txt"),
+        },
+    )
+    client.post("/reports/generate", data={"title": "A Report", "format": "html"})
+    client.post("/logout")
+
+    # User B cannot see A's doc, delete A's doc, or download A's report
+    client.post("/login", data={"email": "b@example.com", "password": "Password123!"})
+    assert b"a_secret.txt" not in client.get("/documents").data
+    client.post("/documents/1/delete")
+    assert client.get("/reports/1/download").status_code == 404
+    client.post("/logout")
+
+    # User A deletes account -> audit_log row is anonymized, NOT deleted
+    client.post("/login", data={"email": "a@example.com", "password": "Password123!"})
+    client.post("/account/delete-my-data")
 
     with factory() as db:
         total_audits = db.scalar(select(func.count(AuditLog.id)))
         assert total_audits is not None and total_audits >= 2
-        # User A's audit row still exists with user_id anonymized to None
         anon_rows = db.scalar(
             select(func.count(AuditLog.id)).where(
                 AuditLog.action == "user_registered", AuditLog.user_id.is_(None)

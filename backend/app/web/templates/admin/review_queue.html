@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Review Queue — Admin{% endblock %}
+{% block content %}
+<div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+  <h1 class="text-xl font-semibold text-navy">Human Review Queue ({{ items|length }})</h1>
+  {% for item in items %}
+  <div class="p-3 border border-slate-200 rounded-lg flex justify-between items-center gap-3 text-xs">
+    <div><span class="font-semibold uppercase bg-slate-100 px-2 py-0.5 rounded">{{ item.item_type }}</span> <span class="ml-2">{{ item.reason }}</span></div>
+    <div class="flex gap-1.5">
+      <form method="post" action="{{ url_for('admin_data.resolve_review_item', item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" /><input type="hidden" name="decision" value="approved" /><button class="px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded">Approve</button></form>
+      <form method="post" action="{{ url_for('admin_data.resolve_review_item', item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" /><input type="hidden" name="decision" value="rejected" /><button class="px-2.5 py-1 bg-red-50 text-red-700 border border-red-200 rounded">Reject</button></form>
+    </div>
+  </div>
+  {% else %}
+    <p class="text-xs text-slate-500">No pending items in review queue.</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Model Registry &amp; Evaluation — Admin{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <h1 class="text-xl font-semibold text-navy">Model Registry &amp; Evaluation Runs</h1>
+  <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-2 text-xs">
+    <h2 class="font-semibold text-navy text-sm">Models ({{ models|length }})</h2>
+    {% for m in models %}<div class="p-2 border rounded">{{ m.model_name }} • {{ m.version }} • Promoted: {{ m.is_promoted }}</div>{% endfor %}
+  </div>
+  <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-2 text-xs">
+    <h2 class="font-semibold text-navy text-sm">Evaluation Runs ({{ evals|length }})</h2>
+    {% for e in evals %}<div class="p-2 border rounded">{{ e.suite_name }} • {{ e.created_at }}</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}
