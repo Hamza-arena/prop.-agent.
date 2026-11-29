@@ -63,6 +63,9 @@ class Report(Base, TimestampMixin):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
+    owner_user_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id"), nullable=True, index=True
+    )
     session_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("research_sessions.id"), nullable=True
     )

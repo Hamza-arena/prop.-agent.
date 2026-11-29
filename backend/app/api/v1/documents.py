@@ -10,11 +10,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents.risk import RiskAgent
+from app.api.v1.auth import get_current_user
 from app.core.config import get_settings
 from app.core.disclaimers import OCR_DISCLAIMER
 from app.core.errors import AppError
 from app.core.logging import get_trace_id
 from app.core.security import encrypt_bytes
+from app.db.models.auth import User
 from app.db.models.documents import Document, DocumentExtraction
 from app.db.models.engagement import ReviewQueue
 from app.db.session import get_db
@@ -50,6 +52,7 @@ async def upload_document(
     consent_granted: bool = Form(default=False),
     document_type: str = Form(default="allotment_letter"),
     property_id: int | None = Form(default=None),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> DocumentReviewOutput:
     """Upload a property document after explicit consent, encrypt at rest, and extract fields."""
@@ -85,6 +88,8 @@ async def upload_document(
     )
 
     doc = Document(
+        user_id=user.id,
+        owner_user_id=user.id,
         property_id=property_id,
         filename=filename[:255],
         content_type=file.content_type or "application/octet-stream",
@@ -135,9 +140,16 @@ async def upload_document(
 
 
 @router.get("/documents")
-def list_documents(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
-    """List uploaded documents and completeness scores."""
-    docs = db.scalars(select(Document).order_by(Document.id.desc())).all()
+def list_documents(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """List authenticated user's uploaded documents."""
+    docs = db.scalars(
+        select(Document)
+        .where(Document.owner_user_id == user.id)
+        .order_by(Document.id.desc())
+    ).all()
     return [
         {
             "id": d.id,
@@ -152,10 +164,14 @@ def list_documents(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
 
 
 @router.delete("/documents/{document_id}")
-def delete_document(document_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Hard-delete an uploaded document from encrypted storage and database."""
+def delete_document(
+    document_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Hard-delete authenticated user's uploaded document."""
     doc = db.get(Document, document_id)
-    if doc is None:
+    if doc is None or doc.owner_user_id != user.id:
         raise AppError(code="not_found", message="Document not found", status_code=404)
 
     path = Path(doc.encrypted_storage_path)

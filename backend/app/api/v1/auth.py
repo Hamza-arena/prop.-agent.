@@ -1,19 +1,18 @@
 """Authentication (JWT + PBKDF2), user preferences, and hard data deletion."""
 
-import hashlib
-import hmac
-import os
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jwt
 from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import AppError
+from app.core.security import hash_password as sec_hash_password
+from app.core.security import verify_password as sec_verify_password
 from app.db.models.auth import AuditLog, ConsentRecord, Role, User
 from app.db.models.documents import Document
 from app.db.models.engagement import Alert, SavedProperty, SavedSearch
@@ -38,20 +37,12 @@ class PreferencesUpdate(BaseModel):
 
 
 def hash_password(password: str) -> str:
-    salt = os.urandom(16)
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100_000)
-    return f"{salt.hex()}:{dk.hex()}"
+    return sec_hash_password(password)
 
 
 def verify_password(password: str, stored: str) -> bool:
-    try:
-        salt_hex, dk_hex = stored.split(":", 1)
-        salt = bytes.fromhex(salt_hex)
-        expected = bytes.fromhex(dk_hex)
-        actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100_000)
-        return hmac.compare_digest(actual, expected)
-    except Exception:
-        return False
+    ok, _rehash = sec_verify_password(password, stored)
+    return ok
 
 
 def create_access_token(user_id: int, role_name: str) -> str:
@@ -155,13 +146,17 @@ def delete_my_data(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Hard-delete user's saved properties, searches, alerts, documents, consent, and account."""
+    """Hard-delete user's owned data and anonymize audit_log (never delete audit rows)."""
     db.execute(delete(Alert).where(Alert.user_id == user.id))
     db.execute(delete(SavedProperty).where(SavedProperty.user_id == user.id))
     db.execute(delete(SavedSearch).where(SavedSearch.user_id == user.id))
-    db.execute(delete(Document).where(Document.user_id == user.id))
+    db.execute(delete(Document).where(Document.owner_user_id == user.id))
     db.execute(delete(ConsentRecord).where(ConsentRecord.user_id == user.id))
-    db.execute(delete(AuditLog).where(AuditLog.user_id == user.id))
+    db.execute(
+        update(AuditLog)
+        .where(AuditLog.user_id == user.id)
+        .values(user_id=None, actor_user_id=None, ip_address=None)
+    )
     db.delete(user)
     db.commit()
     return {"status": "deleted"}

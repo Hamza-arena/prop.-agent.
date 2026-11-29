@@ -9,7 +9,20 @@ from app.db.models.analytics import (
     RiskFlag,
     Valuation,
 )
-from app.db.models.auth import AuditLog, ConsentRecord, Role, User
+from app.db.models.auth import (
+    AuditLog,
+    ConsentRecord,
+    LoginAttempt,
+    PasswordResetToken,
+    Permission,
+    Role,
+    RolePermission,
+    User,
+    UserCityScope,
+    UserPermissionOverride,
+    UserQuota,
+    UserSession,
+)
 from app.db.models.documents import Document, DocumentExtraction
 from app.db.models.engagement import (
     Alert,
@@ -49,7 +62,10 @@ __all__ = [
     "ListingSnapshot",
     "Location",
     "LocationAlias",
+    "LoginAttempt",
     "ModelRegistry",
+    "PasswordResetToken",
+    "Permission",
     "Property",
     "PropertyEmbedding",
     "PropertyFeature",
@@ -60,8 +76,13 @@ __all__ = [
     "ReviewQueue",
     "RiskFlag",
     "Role",
+    "RolePermission",
     "SavedProperty",
     "SavedSearch",
     "User",
+    "UserCityScope",
+    "UserPermissionOverride",
+    "UserQuota",
+    "UserSession",
     "Valuation",
 ]

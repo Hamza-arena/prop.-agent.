@@ -17,6 +17,9 @@ class Document(Base, TimestampMixin):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
+    owner_user_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id"), nullable=True, index=True
+    )
     property_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("properties.id"), nullable=True
     )

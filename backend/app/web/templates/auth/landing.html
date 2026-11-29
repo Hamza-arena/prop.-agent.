@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Welcome — PropAgent AI{% endblock %}
+{% block content %}
+<div class="bg-white border border-slate-200 rounded-xl p-8 max-w-2xl mx-auto text-center space-y-4">
+  <h1 class="text-2xl font-bold text-navy">PropAgent AI — Real-Estate Research &amp; Sales Platform</h1>
+  <p class="text-sm text-slate-600">Please sign in or register a customer account to access property research, valuations, and offers.</p>
+  <div class="flex justify-center gap-3">
+    <a href="{{ url_for('auth.login') }}" class="bg-navy text-white px-5 py-2.5 rounded-lg text-sm font-medium">Sign In</a>
+    <a href="{{ url_for('auth.register') }}" class="border border-navy text-navy px-5 py-2.5 rounded-lg text-sm font-medium">Register</a>
+  </div>
+</div>
+{% endblock %}

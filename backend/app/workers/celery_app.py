@@ -21,7 +21,7 @@ celery_app.conf.update(
 )
 
 
-@celery_app.task(name="propagent.ping")  # type: ignore[untyped-decorator]
+@celery_app.task(name="propagent.ping")
 def ping() -> str:
     """Health-check task for Celery worker."""
     return "pong"

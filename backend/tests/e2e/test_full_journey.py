@@ -81,20 +81,30 @@ async def test_full_api_user_journey() -> None:
         assert res.status_code == 200
         assert res.json()["verifier_passed"] is True
 
+        # 0. Register user for authenticated document/report steps
+        reg = await client.post(
+            "/api/v1/auth/register",
+            json={"email": "e2e@example.com", "password": "Password123!", "full_name": "E2E User"},
+        )
+        assert reg.status_code == 200
+        auth_headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
         # 7. Document Upload + Hard Delete
         up = await client.post(
             "/api/v1/documents/upload",
+            headers=auth_headers,
             data={"consent_granted": "true", "document_type": "allotment_letter"},
             files={"file": ("sample.txt", b"Owner: Test\nPlot No: 12\nSociety: DHA", "text/plain")},
         )
         assert up.status_code == 200
         doc_id = up.json()["document_id"]
-        dl = await client.delete(f"/api/v1/documents/{doc_id}")
+        dl = await client.delete(f"/api/v1/documents/{doc_id}", headers=auth_headers)
         assert dl.status_code == 200
 
         # 8. Report Generate + Download
         rep = await client.post(
             "/api/v1/reports",
+            headers=auth_headers,
             json={
                 "title": "E2E Journey Report",
                 "summary": "Verified E2E journey summary.",
@@ -103,6 +113,6 @@ async def test_full_api_user_journey() -> None:
             },
         )
         assert rep.status_code == 200
-        dl_rep = await client.get(rep.json()["download_url"])
+        dl_rep = await client.get(rep.json()["download_url"], headers=auth_headers)
         assert dl_rep.status_code == 200
         assert dl_rep.content.startswith(b"%PDF-1.4")

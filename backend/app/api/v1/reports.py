@@ -10,9 +10,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.v1.auth import get_current_user
 from app.core.errors import AppError
 from app.core.logging import get_trace_id
 from app.db.models.agents import Report
+from app.db.models.auth import User
 from app.db.session import get_db
 from app.reports.builder import render_html_report, render_pdf_report, reports_dir
 
@@ -35,6 +37,7 @@ class CreateReportRequest(BaseModel):
 @router.post("")
 def create_report(
     payload: CreateReportRequest,
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Generate and persist an HTML or PDF research report."""
@@ -67,6 +70,8 @@ def create_report(
         out_path.write_text(html_str, encoding="utf-8")
 
     report = Report(
+        user_id=user.id,
+        owner_user_id=user.id,
         session_id=payload.session_id,
         title=payload.title,
         format=ext,
@@ -86,9 +91,14 @@ def create_report(
 
 
 @router.get("")
-def list_reports(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
-    """List generated reports."""
-    rows = db.scalars(select(Report).order_by(Report.id.desc())).all()
+def list_reports(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """List authenticated user's generated reports."""
+    rows = db.scalars(
+        select(Report).where(Report.owner_user_id == user.id).order_by(Report.id.desc())
+    ).all()
     return [
         {
             "id": r.id,
@@ -102,10 +112,14 @@ def list_reports(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
 
 
 @router.get("/{report_id}/download")
-def download_report(report_id: int, db: Session = Depends(get_db)) -> Response:
-    """Download generated HTML or PDF report."""
+def download_report(
+    report_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Download authenticated user's HTML or PDF report."""
     report = db.get(Report, report_id)
-    if report is None:
+    if report is None or report.owner_user_id != user.id:
         raise AppError(code="not_found", message="Report not found", status_code=404)
 
     path = Path(report.storage_path)

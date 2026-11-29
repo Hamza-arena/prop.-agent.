@@ -1,0 +1,216 @@
+"""Flask application factory with Flask-Login, CSRF, Limiter, Talisman, and CLI."""
+
+import hashlib
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import click
+from flask import Flask, Response, g, jsonify, render_template, request, session
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+from flask_login import LoginManager, current_user
+from flask_talisman import Talisman
+from flask_wtf.csrf import CSRFProtect
+from sqlalchemy import select, text
+
+from app.core.config import Settings, get_settings, validate_production_settings
+from app.core.security import hash_password
+from app.db.models.auth import Role, User, UserSession
+from app.db.session import get_session_factory
+from app.permissions.policy import get_effective_permissions
+from app.permissions.registry import seed_roles_and_permissions
+
+csrf = CSRFProtect()
+login_manager = LoginManager()
+limiter = Limiter(key_func=get_remote_address, storage_uri="memory://")
+
+
+def create_flask_app(settings_override: Settings | None = None) -> Flask:
+    """Create and configure the PropAgent AI Flask application."""
+    cfg = settings_override or get_settings()
+    validate_production_settings(cfg)
+
+    app = Flask(
+        __name__,
+        template_folder="web/templates",
+        static_folder="web/static",
+    )
+    app.config["SECRET_KEY"] = cfg.secret_key
+    app.config["APP_ENV"] = cfg.app_env
+    app.config["TESTING"] = cfg.app_env == "test"
+    app.config["WTF_CSRF_ENABLED"] = True
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["SESSION_COOKIE_SECURE"] = cfg.app_env == "production"
+    app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=cfg.session_absolute_hours)
+    app.config["DATABASE_URL"] = cfg.database_url
+    app.config["FIELD_ENCRYPTION_KEY"] = cfg.field_encryption_key or cfg.secret_key
+    app.config["DOCUMENT_ENCRYPTION_KEY"] = cfg.document_encryption_key or cfg.secret_key
+
+    csrf.init_app(app)
+    login_manager.init_app(app)
+    login_manager.login_view = "auth.login"
+    login_manager.login_message_category = "warning"
+    limiter.init_app(app)
+
+    Talisman(
+        app,
+        force_https=(cfg.app_env == "production"),
+        content_security_policy={
+            "default-src": "'self'",
+            "script-src": "'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com",
+            "style-src": "'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "font-src": "'self' https://fonts.gstatic.com",
+            "img-src": "'self' data: https://*.tile.openstreetmap.org",
+        },
+        session_cookie_secure=(cfg.app_env == "production"),
+    )
+
+    session_factory = get_session_factory(cfg.database_url)
+
+    @app.before_request
+    def _open_db_and_trace() -> None:
+        g.db = session_factory()
+        g.trace_id = request.headers.get("X-Trace-ID") or str(uuid.uuid4())
+
+    @app.after_request
+    def _attach_trace_header(response: Response) -> Response:
+        response.headers["X-Trace-ID"] = getattr(g, "trace_id", "")
+        return response
+
+    @app.teardown_request
+    def _close_db(_exc: BaseException | None = None) -> None:
+        db = getattr(g, "db", None)
+        if db is not None:
+            db.close()
+
+    @login_manager.user_loader
+    def _load_user(user_id: str) -> User | None:
+        db = getattr(g, "db", None)
+        if db is None:
+            return None
+        try:
+            uid = int(user_id)
+        except ValueError:
+            return None
+        user: User | None = db.get(User, uid)
+        if user is None or not user.is_active or user.status != "active":
+            return None
+
+        # Immediate permission/session invalidation check
+        sess_pv = session.get("permissions_version")
+        if sess_pv is not None and int(sess_pv) != user.permissions_version:
+            session.clear()
+            return None
+
+        raw_tok = session.get("session_token")
+        if raw_tok:
+            tok_hash = hashlib.sha256(str(raw_tok).encode("utf-8")).hexdigest()
+            us = db.scalar(
+                select(UserSession).where(
+                    UserSession.session_token_hash == tok_hash,
+                    UserSession.user_id == user.id,
+                )
+            )
+            if us is None or us.revoked_at is not None:
+                session.clear()
+                return None
+            exp = us.expires_at if us.expires_at.tzinfo else us.expires_at.replace(tzinfo=UTC)
+            if exp <= datetime.now(UTC):
+                session.clear()
+                return None
+        return user
+
+    @app.context_processor
+    def _inject_template_globals() -> dict[str, Any]:
+        perms: set[str] = set()
+        role_name = ""
+        if getattr(current_user, "is_authenticated", False) and hasattr(g, "db"):
+            perms = get_effective_permissions(g.db, current_user)
+            role = g.db.get(Role, current_user.role_id)
+            role_name = role.name if role else ""
+        return {
+            "effective_permissions": perms,
+            "current_role_name": role_name,
+            "current_city": session.get("selected_city", "Lahore"),
+        }
+
+    # Register blueprints
+    from app.web.admin_access import admin_access_bp
+    from app.web.auth import auth_bp
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_access_bp)
+
+    @app.get("/health")
+    def health() -> Response:
+        return jsonify({"status": "ok", "app": cfg.app_name, "env": cfg.app_env})
+
+    @app.get("/ready")
+    def ready() -> tuple[Response, int]:
+        try:
+            g.db.execute(text("SELECT 1"))
+            return jsonify({"status": "ready"}), 200
+        except Exception as exc:
+            return jsonify({"status": "degraded", "error": exc.__class__.__name__}), 503
+
+    @app.get("/")
+    def index() -> str:
+        if getattr(current_user, "is_authenticated", False):
+            role = g.db.get(Role, current_user.role_id)
+            if role and role.name in {"super_admin", "co_admin", "sales_agent"}:
+                return render_template("console/home.html")
+            return render_template("portal/home.html")
+        return render_template("auth/landing.html")
+
+    # Custom error pages
+    for code, title in (
+        (401, "Authentication Required"),
+        (403, "Access Denied"),
+        (404, "Page Not Found"),
+        (429, "Too Many Requests"),
+        (500, "Internal Server Error"),
+    ):
+
+        def _make_handler(c: int, t: str) -> Any:
+            def _handler(_err: Any) -> tuple[str, int]:
+                return render_template("errors/error.html", code=c, title=t), c
+
+            return _handler
+
+        app.register_error_handler(code, _make_handler(code, title))
+
+    # Flask CLI commands
+    @app.cli.command("seed-reference")
+    def seed_reference_cmd() -> None:
+        """Seed production-safe reference data (roles and permissions)."""
+        with session_factory() as db:
+            seed_roles_and_permissions(db)
+            db.commit()
+        click.echo("Reference roles and permissions seeded.")
+
+    @app.cli.command("create-superadmin")
+    @click.option("--email", prompt=True)
+    @click.option("--full-name", prompt=True)
+    @click.option("--password", prompt=True, hide_input=True, confirmation_prompt=True)
+    def create_superadmin_cmd(email: str, full_name: str, password: str) -> None:
+        """Create a Super Admin user (no default credentials)."""
+        with session_factory() as db:
+            seed_roles_and_permissions(db)
+            role = db.scalar(select(Role).where(Role.name == "super_admin"))
+            assert role is not None
+            user = User(
+                email=email.strip().lower(),
+                full_name=full_name.strip(),
+                hashed_password=hash_password(password),
+                role_id=role.id,
+                is_active=True,
+                status="active",
+                email_verified_at=datetime.now(UTC),
+            )
+            db.add(user)
+            db.commit()
+        click.echo(f"Super Admin created: {email}")
+
+    return app

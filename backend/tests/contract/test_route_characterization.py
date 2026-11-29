@@ -101,11 +101,23 @@ async def test_all_13_router_contracts() -> None:
         r_fb = await client.post("/api/v1/feedback", json={"rating": 1, "reason": "helpful"})
         assert r_fb.status_code == 200
 
+        # 13. auth (register first so user-owned routes authenticate)
+        r_reg = await client.post(
+            "/api/v1/auth/register",
+            json={"email": "char@example.com", "password": "Password123!", "full_name": "Char User"},
+        )
+        assert r_reg.status_code == 200
+        token = r_reg.json()["access_token"]
+        auth_headers = {"Authorization": f"Bearer {token}"}
+        r_me = await client.get("/api/v1/auth/me", headers=auth_headers)
+        assert r_me.status_code == 200
+
         # 10. documents + risk
         r_risk = await client.get(f"/api/v1/properties/{pid1}/risk")
         assert r_risk.status_code == 200
         r_doc = await client.post(
             "/api/v1/documents/upload",
+            headers=auth_headers,
             data={"consent_granted": "true", "document_type": "allotment_letter"},
             files={"file": ("doc.txt", b"Owner: Ali\nPlot No: 10", "text/plain")},
         )
@@ -114,22 +126,17 @@ async def test_all_13_router_contracts() -> None:
         # 11. reports
         r_rep = await client.post(
             "/api/v1/reports",
+            headers=auth_headers,
             json={"title": "Char Report", "summary": "Summary text", "format": "html"},
         )
         assert r_rep.status_code == 200
 
         # 12. watchlist
-        r_sp = await client.post("/api/v1/saved-properties", json={"property_id": pid1})
-        assert r_sp.status_code == 200
-        r_al = await client.get("/api/v1/alerts")
-        assert r_al.status_code == 200
-
-        # 13. auth
-        r_reg = await client.post(
-            "/api/v1/auth/register",
-            json={"email": "char@example.com", "password": "Password123!", "full_name": "Char User"},
+        r_sp = await client.post(
+            "/api/v1/saved-properties",
+            headers=auth_headers,
+            json={"property_id": pid1},
         )
-        assert r_reg.status_code == 200
-        token = r_reg.json()["access_token"]
-        r_me = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
-        assert r_me.status_code == 200
+        assert r_sp.status_code == 200
+        r_al = await client.get("/api/v1/alerts", headers=auth_headers)
+        assert r_al.status_code == 200

@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     debug: bool = False
     log_level: str = "INFO"
     secret_key: str = "change-me-in-production-use-a-long-random-string"
+    field_encryption_key: str = ""
+    document_encryption_key: str = ""
+    session_idle_minutes: int = 30
+    session_absolute_hours: int = 12
     cors_origins: str = "http://localhost:3000"
 
     database_url: str = "postgresql+psycopg://propagent:propagent_dev_password@localhost:5432/propagent"
