@@ -158,11 +158,13 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
     from app.web.crm import crm_bp
     from app.web.inventory import inventory_bp
     from app.web.portal import portal_bp
+    from app.web.sales import sales_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(portal_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(crm_bp)
+    app.register_blueprint(sales_bp)
     app.register_blueprint(admin_access_bp)
     app.register_blueprint(admin_cities_bp)
     app.register_blueprint(admin_data_bp)

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Payments &amp; Receipts — PropAgent AI{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Payments, Installments &amp; Receipts</h1>
+    <p class="text-sm text-slate-600">Record installment payments, issue sequential receipts, and manage voids/refunds.</p>
+  </div>
+
+  {% if can_record and sales %}
+  <form method="post" action="{{ url_for('sales.payments_record') }}" class="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-5 gap-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <select name="sale_id" required class="border rounded-lg px-3 py-2 text-sm">
+      {% for s in sales %}
+      <option value="{{ s.id }}">Sale #{{ s.id }} — Property #{{ s.property_id }} (PKR {{ "{:,.0f}".format(s.sale_price_pkr) }})</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="amount_pkr" required placeholder="Amount (PKR)" class="border rounded-lg px-3 py-2 text-sm">
+    <select name="payment_method" class="border rounded-lg px-3 py-2 text-sm">
+      <option value="bank_transfer">Bank Transfer</option>
+      <option value="cheque">Cheque</option>
+      <option value="pay_order">Pay Order</option>
+      <option value="cash">Cash</option>
+    </select>
+    <input type="text" name="reference_no" placeholder="Reference / Cheque #" class="border rounded-lg px-3 py-2 text-sm">
+    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm font-medium">Record Payment</button>
+  </form>
+  {% endif %}
+
+  <div class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-50 text-slate-600 text-left">
+        <tr>
+          <th class="px-4 py-3">Receipt #</th>
+          <th class="px-4 py-3">Sale #</th>
+          <th class="px-4 py-3">Amount (PKR)</th>
+          <th class="px-4 py-3">Method</th>
+          <th class="px-4 py-3">Status</th>
+          <th class="px-4 py-3">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for p in payments %}
+        {% set rec = receipts_by_payment.get(p.id) %}
+        <tr>
+          <td class="px-4 py-3 font-mono text-xs">{{ rec.receipt_number if rec else '—' }}</td>
+          <td class="px-4 py-3">#{{ p.sale_id }}</td>
+          <td class="px-4 py-3">PKR {{ "{:,.0f}".format(p.amount_pkr) }}</td>
+          <td class="px-4 py-3">{{ p.payment_method }}</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs">{{ p.status }}</span></td>
+          <td class="px-4 py-3">
+            {% if p.status == 'recorded' and (can_void or can_refund) %}
+            <div class="flex gap-2">
+              {% if can_void %}
+              <form method="post" action="{{ url_for('sales.payments_void', payment_id=p.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="reason" value="Voided from console">
+                <button class="bg-amber-600 text-white px-2 py-1 rounded text-xs">Void</button>
+              </form>
+              {% endif %}
+              {% if can_refund %}
+              <form method="post" action="{{ url_for('sales.payments_refund', payment_id=p.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="reason" value="Refunded from console">
+                <button class="bg-rose-600 text-white px-2 py-1 rounded text-xs">Refund</button>
+              </form>
+              {% endif %}
+            </div>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No payments recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -48,6 +48,15 @@
         {% if 'customers.view_own' in effective_permissions %}
           <a href="{{ url_for('crm.list_customers') }}" class="hover:text-emerald-300">Customers</a>
         {% endif %}
+        {% if 'offers.view_own' in effective_permissions %}
+          <a href="{{ url_for('sales.offers_index') }}" class="hover:text-emerald-300">Offers</a>
+        {% endif %}
+        {% if 'sales.view_own' in effective_permissions %}
+          <a href="{{ url_for('sales.sales_index') }}" class="hover:text-emerald-300">Sales</a>
+        {% endif %}
+        {% if 'payments.view_own' in effective_permissions %}
+          <a href="{{ url_for('sales.payments_index') }}" class="hover:text-emerald-300">Payments</a>
+        {% endif %}
         {% if 'admin.cities.manage' in effective_permissions %}
           <a href="{{ url_for('admin_cities.list_cities') }}" class="hover:text-emerald-300">Cities</a>
         {% endif %}

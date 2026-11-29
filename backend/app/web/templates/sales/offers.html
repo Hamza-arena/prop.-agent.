@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Offers &amp; Waiting List — PropAgent AI{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Offers &amp; Waiting List</h1>
+      <p class="text-sm text-slate-600">Submit property offers, track waiting-list rank, and convert accepted offers into sales.</p>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('sales.offers_submit') }}" class="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-6 gap-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <select name="property_id" required class="md:col-span-2 border rounded-lg px-3 py-2 text-sm">
+      <option value="">Select Property...</option>
+      {% for p in available_props %}
+      <option value="{{ p.id }}">#{{ p.id }} — {{ p.title }} (Asking: PKR {{ "{:,.0f}".format(p.price_pkr) }})</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="offer_amount_pkr" required placeholder="Offer Amount (PKR)" class="border rounded-lg px-3 py-2 text-sm">
+    <input type="text" name="token_amount_pkr" placeholder="Token (PKR)" class="border rounded-lg px-3 py-2 text-sm">
+    <select name="financing_type" class="border rounded-lg px-3 py-2 text-sm">
+      <option value="cash">Cash</option>
+      <option value="installments">Installments</option>
+      <option value="mortgage">Bank Mortgage</option>
+    </select>
+    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm font-medium">Submit Offer</button>
+  </form>
+
+  <div class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-50 text-slate-600 text-left">
+        <tr>
+          <th class="px-4 py-3">Offer #</th>
+          <th class="px-4 py-3">Property</th>
+          <th class="px-4 py-3">Amount (PKR)</th>
+          <th class="px-4 py-3">Financing</th>
+          <th class="px-4 py-3">Waiting List</th>
+          <th class="px-4 py-3">Status</th>
+          <th class="px-4 py-3">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for o in offers %}
+        <tr>
+          <td class="px-4 py-3 font-medium">#{{ o.id }}</td>
+          <td class="px-4 py-3">Property #{{ o.property_id }}</td>
+          <td class="px-4 py-3">PKR {{ "{:,.0f}".format(o.offer_amount_pkr) }}</td>
+          <td class="px-4 py-3">{{ o.financing_type }}</td>
+          <td class="px-4 py-3">
+            {% if o.id in wait_positions %}
+              <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-xs font-medium">
+                #{{ wait_positions[o.id].position }} of {{ wait_positions[o.id].total }}
+              </span>
+            {% else %}—{% endif %}
+          </td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs">{{ o.status }}</span></td>
+          <td class="px-4 py-3">
+            {% if can_respond and o.status in ['submitted', 'countered', 'waitlisted'] %}
+            <div class="flex gap-2">
+              <form method="post" action="{{ url_for('sales.offers_respond', offer_id=o.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="accept">
+                <button class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs">Accept</button>
+              </form>
+              <form method="post" action="{{ url_for('sales.offers_respond', offer_id=o.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="reject">
+                <button class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs">Reject</button>
+              </form>
+            </div>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No offers found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
