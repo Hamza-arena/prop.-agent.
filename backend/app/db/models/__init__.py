@@ -33,7 +33,15 @@ from app.db.models.engagement import (
     SavedProperty,
     SavedSearch,
 )
-from app.db.models.geo import Location, LocationAlias
+from app.db.models.geo import (
+    Area,
+    AreaUnitDefinition,
+    City,
+    CitySetting,
+    Location,
+    LocationAlias,
+    SubArea,
+)
 from app.db.models.listings import (
     DataSource,
     IngestionJob,
@@ -48,7 +56,11 @@ __all__ = [
     "AgentRun",
     "AgentStep",
     "Alert",
+    "Area",
+    "AreaUnitDefinition",
     "AuditLog",
+    "City",
+    "CitySetting",
     "Comparable",
     "ConsentRecord",
     "CostProfile",
@@ -79,6 +91,7 @@ __all__ = [
     "RolePermission",
     "SavedProperty",
     "SavedSearch",
+    "SubArea",
     "User",
     "UserCityScope",
     "UserPermissionOverride",

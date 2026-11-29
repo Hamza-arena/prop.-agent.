@@ -20,7 +20,7 @@ from app.data_pipeline.normalizers import (
 from app.data_pipeline.outliers import screen_price_outliers
 from app.data_pipeline.validation import validate_raw_listing
 from app.db.models.engagement import ReviewQueue
-from app.db.models.geo import Location, LocationAlias
+from app.db.models.geo import Area, AreaUnitDefinition, City, CitySetting, Location, LocationAlias
 from app.db.models.listings import DataSource, IngestionJob, ListingSnapshot, Property, RawListing
 from app.geo.geocoder import geocode_with_spec
 from app.geo.resolver import LocationResolver, normalize_location_text
@@ -64,6 +64,36 @@ def ensure_canonical_locations(db: Session, resolver: LocationResolver) -> dict[
                             language="en",
                         )
                     )
+    # Also ensure multi-city tables (cities, areas, area_unit_definitions, city_settings) stay in sync
+    cities_by_name = {c.name: c for c in db.scalars(select(City)).all()}
+    areas_by_code = {a.canonical_code: a for a in db.scalars(select(Area)).all()}
+    for spec in resolver.specs:
+        city_obj = cities_by_name.get(spec.city)
+        if city_obj is None:
+            city_obj = City(name=spec.city, province="Punjab", country="Pakistan", status="active")
+            db.add(city_obj)
+            db.flush()
+            cities_by_name[spec.city] = city_obj
+            db.add(CitySetting(city_id=city_obj.id, default_commission_pct=1.0, min_comps_for_valuation=5))
+        if spec.canonical_code not in areas_by_code:
+            area_obj = Area(
+                city_id=city_obj.id,
+                canonical_code=spec.canonical_code,
+                name=spec.society,
+                phase=spec.phase,
+                latitude=spec.latitude,
+                longitude=spec.longitude,
+                bbox_min_lat=spec.bbox[0],
+                bbox_max_lat=spec.bbox[1],
+                bbox_min_lng=spec.bbox[2],
+                bbox_max_lng=spec.bbox[3],
+                is_active=True,
+            )
+            db.add(area_obj)
+            db.flush()
+            areas_by_code[spec.canonical_code] = area_obj
+            db.add(AreaUnitDefinition(area_id=area_obj.id, marla_sqft=spec.marla_sqft, kanal_marlas=20))
+
     db.flush()
     return existing
 
@@ -93,8 +123,9 @@ def ingest_listings(
     is_synthetic: bool = False,
 ) -> IngestionJob:
     """Run the full ingestion pipeline on a batch of raw listing payloads."""
-    loc_resolver = resolver or LocationResolver.from_json()
+    loc_resolver = resolver or LocationResolver.from_db(db)
     loc_map = ensure_canonical_locations(db, loc_resolver)
+    area_map = {a.canonical_code: a for a in db.scalars(select(Area)).all()}
 
     job = IngestionJob(
         source_id=source.id,
@@ -140,6 +171,7 @@ def ingest_listings(
         loc_res = loc_resolver.resolve(str(raw["location"]))
         spec = loc_resolver.by_code.get(loc_res.canonical_code) if loc_res.canonical_code else None
         loc_obj = loc_map.get(loc_res.canonical_code) if loc_res.canonical_code else None
+        area_obj = area_map.get(loc_res.canonical_code) if loc_res.canonical_code else None
 
         try:
             price_pkr = parse_pkr_amount(raw["price"])
@@ -166,6 +198,8 @@ def ingest_listings(
             source_id=source.id,
             observed_at=observed_at,
             location_id=loc_obj.id if loc_obj else None,
+            city_id=area_obj.city_id if area_obj else None,
+            area_id=area_obj.id if area_obj else None,
             title=str(raw["title"]).strip()[:300],
             description=str(raw.get("description", "") or "").strip(),
             category="residential",

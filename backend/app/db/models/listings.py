@@ -69,6 +69,15 @@ class Property(Base, MarketProvenanceMixin):
     location_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("locations.id"), nullable=True, index=True
     )
+    city_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("cities.id"), nullable=True, index=True
+    )
+    area_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("areas.id"), nullable=True, index=True
+    )
+    sub_area_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("sub_areas.id"), nullable=True, index=True
+    )
 
     title: Mapped[str] = mapped_column(String(300), nullable=False)
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)

@@ -22,7 +22,16 @@
   <header class="bg-navy text-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
     <div class="flex items-center gap-4">
       <a href="{{ url_for('index') }}" class="font-semibold text-base tracking-tight">PropAgent AI</a>
-      <span class="text-xs text-slate-300 bg-white/10 px-2.5 py-0.5 rounded">City: {{ current_city }}</span>
+      {% if current_user.is_authenticated and active_cities %}
+      <form method="post" action="{{ url_for('admin_cities.set_city') }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <select name="city_name" onchange="this.form.submit()" class="text-xs text-white bg-white/10 px-2 py-0.5 rounded border border-white/20">
+          {% for cname in active_cities %}<option value="{{ cname }}" class="text-navy" {% if cname == current_city %}selected{% endif %}>{{ cname }}</option>{% endfor %}
+        </select>
+      </form>
+      {% else %}
+      <span class="text-xs text-slate-300 bg-white/10 px-2.5 py-0.5 rounded">{{ current_city }}</span>
+      {% endif %}
     </div>
     <nav class="flex flex-wrap items-center gap-3.5 text-xs sm:text-sm">
       {% if current_user.is_authenticated %}
@@ -33,6 +42,9 @@
         <a href="{{ url_for('portal.simulator') }}" class="hover:text-emerald-300">Simulator</a>
         <a href="{{ url_for('portal.documents') }}" class="hover:text-emerald-300">Documents</a>
         <a href="{{ url_for('portal.settings') }}" class="hover:text-emerald-300">Settings</a>
+        {% if 'admin.cities.manage' in effective_permissions %}
+          <a href="{{ url_for('admin_cities.list_cities') }}" class="hover:text-emerald-300">Cities</a>
+        {% endif %}
         {% if 'admin.data.import' in effective_permissions %}
           <a href="{{ url_for('admin_data.ingestion') }}" class="hover:text-emerald-300">Ingestion</a>
         {% endif %}

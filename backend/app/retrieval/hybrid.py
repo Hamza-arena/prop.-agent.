@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.data_pipeline.freshness import is_stale
 from app.data_pipeline.normalizers import format_pkr
-from app.db.models.geo import Location
+from app.db.models.geo import Area, City, Location
 from app.db.models.listings import Property
 from app.retrieval.bm25 import BM25Scorer
 from app.retrieval.embeddings import cosine_similarity, embed_text
@@ -91,12 +91,32 @@ def hybrid_search(
     rrf_k: int = 60,
 ) -> tuple[int, list[SearchResultItem], list[RelaxedFilterSuggestion]]:
     """Execute structured filter + BM25 + embedding retrieval with RRF fusion."""
-    rows: list[tuple[Property, Location | None]] = [
-        (p, loc)
-        for p, loc in db.execute(
-            select(Property, Location).outerjoin(Location, Property.location_id == Location.id)
-        ).all()
-    ]
+    inactive_city_ids = set(
+        db.scalars(select(City.id).where(City.status != "active")).all()
+    )
+    areas_by_id = {a.id: a for a in db.scalars(select(Area)).all()}
+    cities_by_id = {c.id: c for c in db.scalars(select(City)).all()}
+
+    raw_rows = db.execute(
+        select(Property, Location).outerjoin(Location, Property.location_id == Location.id)
+    ).all()
+    rows: list[tuple[Property, Location | None]] = []
+    for p, raw_loc in raw_rows:
+        prop_loc: Location | None = raw_loc
+        if p.city_id is not None and p.city_id in inactive_city_ids:
+            continue
+        if prop_loc is None and p.area_id is not None and p.area_id in areas_by_id:
+            a = areas_by_id[p.area_id]
+            c = cities_by_id.get(a.city_id)
+            prop_loc = Location(
+                id=a.id,
+                canonical_code=a.canonical_code,
+                city=c.name if c else "Unknown",
+                society=a.name,
+                phase=a.phase,
+                level="phase",
+            )
+        rows.append((p, prop_loc))
     filtered = _apply_structured_filters(rows, filters)
     if not filtered:
         return 0, [], _build_relaxed_suggestions(filters)

@@ -124,20 +124,35 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
 
     @app.context_processor
     def _inject_template_globals() -> dict[str, Any]:
+        from app.db.models.geo import City
+
         perms: set[str] = set()
         role_name = ""
+        active_cities: list[str] = []
+        if hasattr(g, "db"):
+            try:
+                active_cities = list(
+                    g.db.scalars(
+                        select(City.name).where(City.status == "active").order_by(City.name)
+                    ).all()
+                )
+            except Exception:
+                active_cities = []
         if getattr(current_user, "is_authenticated", False) and hasattr(g, "db"):
             perms = get_effective_permissions(g.db, current_user)
             role = g.db.get(Role, current_user.role_id)
             role_name = role.name if role else ""
+        default_city = active_cities[0] if active_cities else "All Cities"
         return {
             "effective_permissions": perms,
             "current_role_name": role_name,
-            "current_city": session.get("selected_city", "Lahore"),
+            "current_city": session.get("selected_city", default_city),
+            "active_cities": active_cities,
         }
 
     # Register blueprints
     from app.web.admin_access import admin_access_bp
+    from app.web.admin_cities import admin_cities_bp
     from app.web.admin_data import admin_data_bp
     from app.web.auth import auth_bp
     from app.web.portal import portal_bp
@@ -145,6 +160,7 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
     app.register_blueprint(auth_bp)
     app.register_blueprint(portal_bp)
     app.register_blueprint(admin_access_bp)
+    app.register_blueprint(admin_cities_bp)
     app.register_blueprint(admin_data_bp)
 
     @app.get("/health")

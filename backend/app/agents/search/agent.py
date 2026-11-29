@@ -4,6 +4,7 @@ import time
 
 from sqlalchemy.orm import Session
 
+from app.geo.resolver import LocationResolver
 from app.retrieval.hybrid import hybrid_search
 from app.retrieval.query_parser import parse_nl_query_deterministic
 from app.schemas.agents import AgentResult, SearchAgentOutput, SearchFilters
@@ -26,7 +27,12 @@ class SearchAgent:
         trace_id: str = "",
     ) -> AgentResult[SearchAgentOutput]:
         start = time.perf_counter()
-        parsed = parse_nl_query_deterministic(query) if query.strip() else SearchFilters()
+        resolver = LocationResolver.from_db(db)
+        parsed = (
+            parse_nl_query_deterministic(query, resolver=resolver)
+            if query.strip()
+            else SearchFilters()
+        )
 
         # Explicit UI filters override NL-parsed defaults when provided
         effective = parsed

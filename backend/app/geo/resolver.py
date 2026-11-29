@@ -4,8 +4,12 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from rapidfuzz import fuzz, process
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 _ROMAN_NUMERALS = {
     "viii": "8",
@@ -108,6 +112,53 @@ class LocationResolver:
             )
             for item in data["locations"]
         ]
+        return cls(specs, review_threshold=review_threshold)
+
+    @classmethod
+    def from_db(
+        cls, db: "Session", *, review_threshold: float = 0.80, active_only: bool = True
+    ) -> "LocationResolver":
+        """Load canonical areas and aliases from cities/areas/area_unit_definitions tables."""
+        from sqlalchemy import select
+
+        from app.db.models.geo import Area, AreaUnitDefinition, City, LocationAlias
+
+        stmt = select(Area, City).join(City, Area.city_id == City.id)
+        if active_only:
+            stmt = stmt.where(City.status == "active", Area.is_active.is_(True))
+        area_rows = db.execute(stmt).all()
+        if not area_rows:
+            return cls.from_json(review_threshold=review_threshold)
+
+        unit_defs = {
+            u.area_id: u.marla_sqft
+            for u in db.scalars(select(AreaUnitDefinition)).all()
+        }
+        aliases_by_area: dict[int, list[str]] = {}
+        for al in db.scalars(select(LocationAlias)).all():
+            if al.area_id is not None:
+                aliases_by_area.setdefault(al.area_id, []).append(al.alias_text)
+
+        specs: list[CanonicalLocationSpec] = []
+        for area, city in area_rows:
+            specs.append(
+                CanonicalLocationSpec(
+                    canonical_code=area.canonical_code,
+                    city=city.name,
+                    society=area.name,
+                    phase=area.phase,
+                    marla_sqft=float(unit_defs.get(area.id, 272.25)),
+                    latitude=float(area.latitude or city.latitude or 31.4697),
+                    longitude=float(area.longitude or city.longitude or 74.3461),
+                    bbox=(
+                        float(area.bbox_min_lat or city.bbox_min_lat or 31.30),
+                        float(area.bbox_max_lat or city.bbox_max_lat or 31.65),
+                        float(area.bbox_min_lng or city.bbox_min_lng or 74.10),
+                        float(area.bbox_max_lng or city.bbox_max_lng or 74.55),
+                    ),
+                    aliases=tuple(aliases_by_area.get(area.id, [])),
+                )
+            )
         return cls(specs, review_threshold=review_threshold)
 
     def resolve(self, raw_text: str) -> LocationResolution:
