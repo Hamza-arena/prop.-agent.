@@ -2,6 +2,7 @@ services:
   - type: web
     name: propagent-web
     runtime: docker
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     preDeployCommand: alembic upgrade head
@@ -11,28 +12,15 @@ services:
         value: production
       - key: DEBUG
         value: "false"
+      - key: ML_LITE_MODE
+        value: "true"
       - key: SECRET_KEY
-        sync: false
+        generateValue: true
       - key: FIELD_ENCRYPTION_KEY
-        sync: false
+        generateValue: true
       - key: DOCUMENT_ENCRYPTION_KEY
-        sync: false
+        generateValue: true
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL
-        sync: false
-
-  - type: worker
-    name: propagent-worker
-    runtime: docker
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
-    dockerCommand: celery -A app.workers.celery_app:celery_app worker --loglevel=info
-
-  - type: cron
-    name: propagent-nightly-maintenance
-    runtime: docker
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
-    schedule: "0 2 * * *"
-    dockerCommand: python -c "from app.workers.celery_app import expire_stale_offers_task, mark_overdue_installments_task; expire_stale_offers_task(); mark_overdue_installments_task()"
+        value: memory://

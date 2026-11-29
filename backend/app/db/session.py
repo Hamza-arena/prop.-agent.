@@ -11,14 +11,22 @@ _engine: Engine | None = None
 _session_factory: sessionmaker[Session] | None = None
 
 
+def _normalize_db_url(url: str) -> str:
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
 def get_engine(database_url: str | None = None) -> Engine:
     """Create or return the cached SQLAlchemy engine."""
     global _engine
     if database_url is not None:
-        return create_engine(database_url, pool_pre_ping=True)
+        return create_engine(_normalize_db_url(database_url), pool_pre_ping=True)
     if _engine is None:
         settings = get_settings()
-        _engine = create_engine(settings.database_url, pool_pre_ping=True)
+        _engine = create_engine(_normalize_db_url(settings.database_url), pool_pre_ping=True)
     return _engine
 
 
