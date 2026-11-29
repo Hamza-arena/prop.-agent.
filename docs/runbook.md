@@ -1,25 +1,14 @@
-# Operations Runbook
+# Operations Runbook — PropAgent AI
 
-## Local Stack (`make up`)
-1. `cp .env.example .env`
-2. `make up` (starts `db` pgvector, `redis`, `api`, `worker`, `web`)
-3. Run migrations & seed:
-   ```bash
-   docker compose exec api alembic upgrade head
-   make seed
-   ```
+## Health & Readiness
+- **Liveness:** `GET /health` -> `200 {"status": "ok"}`
+- **Readiness (DB check):** `GET /ready` -> `200 {"status": "ready"}` (or `503` if DB unreachable)
 
-## Database Backup & Restore
-- **Backup (PostgreSQL):**
-  ```bash
-  docker compose exec -T db pg_dump -U propagent propagent > backup_$(date +%Y%m%d).sql
-  ```
-- **Restore:**
-  ```bash
-  docker compose exec -T db psql -U propagent propagent < backup_YYYYMMDD.sql
-  ```
+## Scheduled Jobs
+- `propagent.expire_stale_offers`: expires open offers past `expires_at` and updates waiting list.
+- `propagent.mark_overdue_installments`: marks pending/partial installments past `due_date` as `overdue`.
 
-## Running Tests & Evaluation
-- Backend unit/E2E tests: `cd backend && pytest`
-- Linting & typecheck: `make lint`
-- Full evaluation report: `make eval` (writes `backend/eval/reports/eval_report.json` and `.md`)
+## Incident Response
+- **Model artifact SHA-256 mismatch:** `load_or_train_bundle` refuses to unpickle tampered `.pkl` files. Re-train and promote a clean model or set `ML_LITE_MODE=true`.
+- **Co-Admin permission leak:** Revoke/lock via `/admin/users` or `/admin/roles`; incrementing `permissions_version` invalidates active sessions immediately.
+- **Account lockout:** Triggered after repeated failed login attempts (`login_attempts`). Unlock via `/admin/users`.

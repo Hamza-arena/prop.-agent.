@@ -1,36 +1,28 @@
-# PropAgent AI
+# PropAgent AI — Real-Estate Research & Sales Management Platform
 
-AI-powered **real-estate research and decision-support system for Pakistan** (initial city: Lahore).
+PropAgent AI is a Flask-based real-estate research, valuation, CRM, and sales management platform built for Pakistan (`PKR` lakh/crore, Marla/Kanal/sq ft, multi-city onboarding).
 
-> **Product Boundary:** PropAgent AI is a decision-support tool, not a property dealer, lawyer, surveyor, or government verification service. Valuations are estimates with ranges; yields/ROI are assumption-based; anomaly scores are investigation signals; and OCR cannot prove legal authenticity.
+> **Product Boundaries:** Decision-support only. Valuations are estimates with conformal intervals; listing prices are asking prices; ROI/yield are assumption-based (never guaranteed); document OCR performs Completeness & Red-Flag Extraction only (never legal verification).
 
-## Quick Start (< 10 minutes)
+## Architecture
+- **Web Application:** Single Flask app (`app.flask_app:create_flask_app`, `app.wsgi:app`) using Jinja2, Tailwind CSS, HTMX, Chart.js, and Leaflet.
+- **Database:** PostgreSQL 16 + `pgvector` (78 registered tables across 8 Alembic migrations; SQLite in-memory supported for unit tests).
+- **Security & RBAC:** Argon2id password hashing, AES-256-GCM field/document encryption, server-side sessions, CSRF protection, rate limiting, and deny-by-default permissions across 4 roles (`super_admin`, `co_admin`, `sales_agent`, `customer`) with Co-Admin scoped overrides.
+- **AI & ML Core:** LangGraph multi-agent orchestrator, deterministic financial calculator, hybrid retrieval (SQL filters + BM25/FTS + embeddings + RRF), XGBoost + split-conformal valuation with SHA-256 artifact verification and `ML_LITE_MODE`.
+- **Sales & CRM:** Property lifecycle state machine (`available -> under_offer -> booked -> sold`), encrypted customer 360, ranked offers & waiting list, atomic booking/sale conversion, installment plans, sequential receipts, voids/refunds, cancellations, and 12-chart role-scoped dashboards.
 
-1. Copy environment template:
-   ```bash
-   cp .env.example .env
-   ```
-   *(No LLM API key is required; the system runs in deterministic fallback mode when `LLM_PROVIDER=none` or when keys are unset.)*
+## Quick Verification (Local)
+```bash
+cd backend
+.venv\Scripts\python.exe -m ruff check app tests eval scripts
+.venv\Scripts\python.exe -m mypy app eval
+.venv\Scripts\python.exe scripts/verify_rubric_crud.py
+.venv\Scripts\python.exe -m pytest -v
+.venv\Scripts\python.exe -m eval.run_eval
+```
 
-2. Start the full stack (PostgreSQL 16 + pgvector, Redis, FastAPI, Celery worker, Next.js):
-   ```bash
-   make up
-   ```
-
-3. Verify health:
-   - Backend API: `http://localhost:8000/api/v1/health`
-   - OpenAPI Docs: `http://localhost:8000/docs`
-   - Frontend Web App: `http://localhost:3000`
-
-4. Run tests & linters:
-   ```bash
-   make test
-   make lint
-   ```
-
-## Repository Structure
-
-- `backend/` — FastAPI, SQLAlchemy 2 + Alembic, Celery, LangGraph agents, ML/retrieval/OCR pipelines
-- `web/` — Next.js (App Router) + TypeScript + Tailwind CSS
-- `data/` — Seed datasets (labelled illustrative), location alias dictionaries, golden retrieval sets
-- `docs/` — Architecture, data dictionary, agent contracts, evaluation protocol, legal disclaimers, ADRs
+## Documentation
+- [Rubric Compliance Matrix](docs/rubric-compliance.md)
+- [Evaluation Comparison](docs/eval-comparison.md)
+- [Deployment Guide](docs/deployment.md)
+- [Operations Runbook](docs/runbook.md)
