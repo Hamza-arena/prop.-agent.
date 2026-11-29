@@ -9,7 +9,7 @@ from app.core.config import get_settings
 from app.data_pipeline.freshness import is_stale
 from app.data_pipeline.normalizers import format_pkr
 from app.db.models.geo import Area, City, Location
-from app.db.models.listings import Property
+from app.db.models.listings import Property, PropertyEmbedding
 from app.retrieval.bm25 import BM25Scorer
 from app.retrieval.embeddings import cosine_similarity, embed_text
 from app.schemas.agents import RelaxedFilterSuggestion, SearchFilters, SearchResultItem
@@ -99,9 +99,28 @@ def hybrid_search(
     areas_by_id = {a.id: a for a in db.scalars(select(Area)).all()}
     cities_by_id = {c.id: c for c in db.scalars(select(City)).all()}
 
-    raw_rows = db.execute(
-        select(Property, Location).outerjoin(Location, Property.location_id == Location.id)
-    ).all()
+    stmt = select(Property, Location).outerjoin(Location, Property.location_id == Location.id)
+    stmt = stmt.where(Property.status.in_(("available", "active")))
+    if not filters.include_non_canonical:
+        stmt = stmt.where(Property.is_canonical.is_(True))
+    if filters.purpose:
+        stmt = stmt.where(Property.purpose == filters.purpose)
+    if filters.property_type:
+        stmt = stmt.where(Property.property_type == filters.property_type)
+    if filters.min_price_pkr is not None:
+        stmt = stmt.where(Property.price_pkr >= filters.min_price_pkr)
+    if filters.max_price_pkr is not None:
+        stmt = stmt.where(Property.price_pkr <= filters.max_price_pkr)
+    if filters.min_area_sqft is not None:
+        stmt = stmt.where(Property.area_sqft >= filters.min_area_sqft)
+    if filters.max_area_sqft is not None:
+        stmt = stmt.where(Property.area_sqft <= filters.max_area_sqft)
+    if filters.min_bedrooms is not None:
+        stmt = stmt.where(Property.bedrooms >= filters.min_bedrooms)
+    if inactive_city_ids:
+        stmt = stmt.where((Property.city_id.is_(None)) | (Property.city_id.notin_(inactive_city_ids)))
+
+    raw_rows = db.execute(stmt.limit(1000)).all()
     rows: list[tuple[Property, Location | None]] = []
     for p, raw_loc in raw_rows:
         prop_loc: Location | None = raw_loc
@@ -219,3 +238,19 @@ def hybrid_search(
         )
 
     return total, items, []
+
+
+def backfill_property_embeddings(db: Session, *, limit: int = 500) -> int:
+    """Populate PropertyEmbedding rows for properties missing embeddings."""
+    existing_ids = set(db.scalars(select(PropertyEmbedding.property_id)).all())
+    props = list(db.scalars(select(Property).order_by(Property.id.asc()).limit(limit)).all())
+    created = 0
+    for prop in props:
+        if prop.id in existing_ids:
+            continue
+        text_repr = f"{prop.title} {prop.description} {prop.raw_location_text} {prop.property_type} {prop.purpose}"
+        vec = embed_text(text_repr)
+        db.add(PropertyEmbedding(property_id=prop.id, embedding=vec, model_name="local-hash-384"))
+        created += 1
+    db.flush()
+    return created

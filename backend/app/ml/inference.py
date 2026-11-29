@@ -1,5 +1,6 @@
 """Valuation inference, comparable selection, and local feature attribution."""
 
+import hashlib
 import math
 import pickle
 from datetime import UTC, datetime
@@ -21,14 +22,25 @@ from app.schemas.valuation import ComparableItem, FeatureContribution, Valuation
 
 
 def load_or_train_bundle(db: Session) -> ValuationModelBundle:
-    """Load latest promoted valuation bundle from disk, or train on current DB."""
+    """Load latest promoted valuation bundle from disk with SHA-256 verification, or train on current DB."""
+    if get_settings().ml_lite_mode:
+        return train_valuation_models(db, save_artifact=False)
+
     promoted = db.scalar(
         select(ModelRegistry)
         .where(ModelRegistry.model_name == "valuation_xgb", ModelRegistry.is_promoted.is_(True))
         .order_by(ModelRegistry.id.desc())
     )
     if promoted and promoted.artifact_path and Path(promoted.artifact_path).exists():
-        with Path(promoted.artifact_path).open("rb") as f:
+        artifact_file = Path(promoted.artifact_path)
+        expected_sha = (promoted.metrics_json or {}).get("artifact_sha256")
+        if expected_sha:
+            actual_sha = hashlib.sha256(artifact_file.read_bytes()).hexdigest()
+            if actual_sha != expected_sha:
+                raise ValueError(
+                    f"Model artifact SHA-256 mismatch for {artifact_file.name}; refusing to load"
+                )
+        with artifact_file.open("rb") as f:
             bundle: ValuationModelBundle = pickle.load(f)
             return bundle
     return train_valuation_models(db, save_artifact=True)

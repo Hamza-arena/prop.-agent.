@@ -39,6 +39,7 @@ class Settings(BaseSettings):
 
     stale_listing_days: int = Field(default=30, ge=1)
     default_city: str = "Lahore"
+    ml_lite_mode: bool = False
 
     @property
     def cors_origin_list(self) -> list[str]:

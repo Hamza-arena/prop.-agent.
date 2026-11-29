@@ -245,6 +245,7 @@ def train_valuation_models(
         with out_file.open("wb") as f:
             pickle.dump(bundle, f)
         artifact_path = str(out_file)
+        metrics["artifact_sha256"] = hashlib.sha256(out_file.read_bytes()).hexdigest()
 
     data_hash = hashlib.sha256(
         json.dumps([r.property_id for r in rows]).encode("utf-8")
