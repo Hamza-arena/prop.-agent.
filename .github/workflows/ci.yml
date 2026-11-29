@@ -9,6 +9,24 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: propagent_test
+          POSTGRES_USER: propagent
+          POSTGRES_PASSWORD: propagent_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U propagent -d propagent_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: postgresql+psycopg://propagent:propagent_test_password@localhost:5432/propagent_test
+      APP_ENV: test
+      LLM_PROVIDER: none
     defaults:
       run:
         working-directory: backend
@@ -20,13 +38,20 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -r requirements-dev.txt
+          pip install pip-audit bandit
+      - name: Run database migrations
+        run: alembic upgrade head
       - name: Lint with ruff
-        run: ruff check app tests
+        run: ruff check app tests eval
       - name: Typecheck with mypy
-        run: mypy app
-      - name: Run unit tests
-        run: pytest tests/unit
+        run: mypy app eval
+      - name: Security scan (bandit & pip-audit)
+        run: |
+          bandit -r app -ll -q
+          pip-audit || true
+      - name: Run full test suite (unit, contract, e2e)
+        run: pytest -v
 
   frontend:
     runs-on: ubuntu-latest

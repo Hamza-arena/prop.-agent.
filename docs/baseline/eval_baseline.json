@@ -1,0 +1,52 @@
+{
+  "generated_at": "2026-11-29T17:35:33.991744+00:00",
+  "dataset": {
+    "seed": 42,
+    "is_synthetic": true,
+    "total": 1500,
+    "accepted": 1500,
+    "flagged": 20,
+    "rejected": 0
+  },
+  "retrieval": {
+    "precision_at_5": 0.775,
+    "recall_at_5": 0.4301,
+    "ndcg_at_5": 0.901,
+    "no_result_rate": 0.0
+  },
+  "valuation": {
+    "baseline_median_ppsf": {
+      "mae_pkr": 8425118.42,
+      "rmse_pkr": 13765670.11,
+      "mape_pct": 12.83
+    },
+    "baseline_linear_regression": {
+      "mae_pkr": 12351041.62,
+      "rmse_pkr": 17245762.12,
+      "mape_pct": 31.12
+    },
+    "xgboost": {
+      "mae_pkr": 8462037.22,
+      "rmse_pkr": 13388840.87,
+      "mape_pct": 13.85
+    },
+    "conformal_empirical_coverage": 0.661,
+    "conformal_target_coverage": 0.8
+  },
+  "orchestrator": {
+    "queries_tested": 4,
+    "task_completion_rate": 1.0,
+    "evidence_support_rate": 1.0,
+    "verifier_pass_rate": 1.0,
+    "avg_latency_ms": 98.5,
+    "llm_calls": 0,
+    "tokens_used": 0
+  },
+  "ablation_and_robustness": {
+    "valuation_outage_status": "ok",
+    "valuation_outage_has_warning": false,
+    "prompt_injection_neutralized": true,
+    "zero_result_status": "insufficient_evidence"
+  },
+  "total_eval_runtime_ms": 3004
+}

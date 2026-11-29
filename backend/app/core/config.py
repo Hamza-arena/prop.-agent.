@@ -18,6 +18,7 @@ class Settings(BaseSettings):
 
     app_name: str = "PropAgent AI"
     app_env: Literal["development", "test", "production"] = "development"
+    debug: bool = False
     log_level: str = "INFO"
     secret_key: str = "change-me-in-production-use-a-long-random-string"
     cors_origins: str = "http://localhost:3000"
@@ -45,3 +46,21 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Return cached settings instance."""
     return Settings()
+
+
+def validate_production_settings(cfg: Settings) -> None:
+    """Refuse to start in production with weak/default secrets, debug=True, or SQLite."""
+    if cfg.app_env != "production":
+        return
+    if cfg.debug:
+        raise RuntimeError("Production startup blocked: DEBUG must be False in production.")
+    if (
+        not cfg.secret_key
+        or cfg.secret_key.startswith("change-me")
+        or len(cfg.secret_key) < 32
+    ):
+        raise RuntimeError(
+            "Production startup blocked: SECRET_KEY must be a strong >= 32-char secret."
+        )
+    if cfg.database_url.strip().lower().startswith("sqlite"):
+        raise RuntimeError("Production startup blocked: SQLite is not permitted in production.")
