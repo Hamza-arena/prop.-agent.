@@ -13,6 +13,7 @@ from flask_login import LoginManager, current_user
 from flask_talisman import Talisman
 from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import select, text
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.core.config import Settings, get_settings, validate_production_settings
 from app.core.security import hash_password
@@ -36,6 +37,7 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
         template_folder="web/templates",
         static_folder="web/static",
     )
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)  # type: ignore[method-assign]
     app.config["SECRET_KEY"] = cfg.secret_key
     app.config["APP_ENV"] = cfg.app_env
     app.config["TESTING"] = cfg.app_env == "test"
