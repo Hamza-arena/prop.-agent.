@@ -22,4 +22,4 @@ RUN chown -R appuser:appuser /app
 USER appuser
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
-CMD ["sh", "-c", "alembic upgrade head && gunicorn -w 2 -b 0.0.0.0:${PORT:-8000} --timeout 60 wsgi:app"]
+CMD ["sh", "-c", "alembic upgrade head && python -c 'from app.db.session import get_session_factory; from app.permissions.registry import seed_roles_and_permissions; db = get_session_factory()(); seed_roles_and_permissions(db); db.commit()' && gunicorn -w 2 -b 0.0.0.0:${PORT:-8000} --timeout 60 wsgi:app"]
