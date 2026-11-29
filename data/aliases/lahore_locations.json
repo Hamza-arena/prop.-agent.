@@ -1,0 +1,128 @@
+{
+  "city": "Lahore",
+  "city_bounds": {
+    "min_lat": 31.30,
+    "max_lat": 31.65,
+    "min_lng": 74.10,
+    "max_lng": 74.55
+  },
+  "locations": [
+    {
+      "canonical_code": "LHR-DHA-P1",
+      "city": "Lahore",
+      "society": "DHA",
+      "phase": "Phase 1",
+      "marla_sqft": 272.25,
+      "latitude": 31.4742,
+      "longitude": 74.3847,
+      "bbox": [31.460, 31.488, 74.370, 74.400],
+      "aliases": ["DHA Phase 1 Lahore", "DHA Lahore Phase 1", "Defence Phase 1", "DHA Phase-I"]
+    },
+    {
+      "canonical_code": "LHR-DHA-P5",
+      "city": "Lahore",
+      "society": "DHA",
+      "phase": "Phase 5",
+      "marla_sqft": 272.25,
+      "latitude": 31.4622,
+      "longitude": 74.4095,
+      "bbox": [31.448, 31.476, 74.395, 74.425],
+      "aliases": ["DHA Phase 5 Lahore", "DHA Lahore Phase 5", "Defence Phase 5", "DHA Phase-V"]
+    },
+    {
+      "canonical_code": "LHR-DHA-P6",
+      "city": "Lahore",
+      "society": "DHA",
+      "phase": "Phase 6",
+      "marla_sqft": 272.25,
+      "latitude": 31.4688,
+      "longitude": 74.4420,
+      "bbox": [31.452, 31.485, 74.425, 74.462],
+      "aliases": [
+        "DHA Phase 6 Lahore",
+        "DHA Lahore Phase-VI",
+        "DHA Lahore Phase 6",
+        "Defence Phase 6",
+        "Defence Phase VI Lahore",
+        "DHA P6"
+      ]
+    },
+    {
+      "canonical_code": "LHR-DHA-P8",
+      "city": "Lahore",
+      "society": "DHA",
+      "phase": "Phase 8",
+      "marla_sqft": 272.25,
+      "latitude": 31.4910,
+      "longitude": 74.4470,
+      "bbox": [31.475, 31.508, 74.430, 74.468],
+      "aliases": ["DHA Phase 8 Lahore", "DHA Lahore Phase 8", "Defence Phase 8", "DHA Phase-VIII"]
+    },
+    {
+      "canonical_code": "LHR-BAHRIA-MAIN",
+      "city": "Lahore",
+      "society": "Bahria Town",
+      "phase": "Main",
+      "marla_sqft": 225.0,
+      "latitude": 31.3672,
+      "longitude": 74.1842,
+      "bbox": [31.345, 31.390, 74.160, 74.210],
+      "aliases": ["Bahria Town Lahore", "Bahria Lahore", "Bahria Town Sector C", "Bahria Town Sector E"]
+    },
+    {
+      "canonical_code": "LHR-GULBERG-3",
+      "city": "Lahore",
+      "society": "Gulberg",
+      "phase": "Gulberg III",
+      "marla_sqft": 225.0,
+      "latitude": 31.5105,
+      "longitude": 74.3461,
+      "bbox": [31.495, 31.525, 74.330, 74.365],
+      "aliases": ["Gulberg 3 Lahore", "Gulberg III", "Gulberg Lahore", "Gulberg 2 Lahore"]
+    },
+    {
+      "canonical_code": "LHR-MODEL-TOWN",
+      "city": "Lahore",
+      "society": "Model Town",
+      "phase": "Main",
+      "marla_sqft": 225.0,
+      "latitude": 31.4836,
+      "longitude": 74.3257,
+      "bbox": [31.470, 31.498, 74.310, 74.342],
+      "aliases": ["Model Town Lahore", "Model Town", "Model Town Extension"]
+    },
+    {
+      "canonical_code": "LHR-JOHAR-TOWN",
+      "city": "Lahore",
+      "society": "Johar Town",
+      "phase": "Phase 1-2",
+      "marla_sqft": 225.0,
+      "latitude": 31.4697,
+      "longitude": 74.2728,
+      "bbox": [31.452, 31.488, 74.252, 74.295],
+      "aliases": ["Johar Town Lahore", "Johar Town", "JT Lahore"]
+    },
+    {
+      "canonical_code": "LHR-WAPDA-TOWN",
+      "city": "Lahore",
+      "society": "Wapda Town",
+      "phase": "Phase 1",
+      "marla_sqft": 225.0,
+      "latitude": 31.4352,
+      "longitude": 74.2654,
+      "bbox": [31.420, 31.450, 74.248, 74.285],
+      "aliases": ["Wapda Town Lahore", "Wapda Town", "Wapda Town Phase 1"]
+    },
+    {
+      "canonical_code": "LHR-LAKE-CITY",
+      "city": "Lahore",
+      "society": "Lake City",
+      "phase": "Main",
+      "marla_sqft": 225.0,
+      "latitude": 31.3536,
+      "longitude": 74.2430,
+      "bbox": [31.335, 31.372, 74.225, 74.262],
+      "aliases": ["Lake City Lahore", "Lake City", "Lake City Raiwind Road"]
+    }
+  ]
+}

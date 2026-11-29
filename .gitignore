@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+backend/.venv/
+
+# Node / Next.js
+node_modules/
+web/node_modules/
+web/.next/
+web/out/
+web/playwright-report/
+web/test-results/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Data & artifacts
+backend/ml/artifacts/*.joblib
+backend/ml/artifacts/*.pkl
+backend/ml/artifacts/*.cbm
+backend/eval/reports/*.json
+backend/eval/reports/*.md
+backend/reports_out/
+backend/uploads/
+backend/*.db
+*.db
+*.sqlite
+.uv-cache/
+uploads/
+*.log
+.DS_Store
+Thumbs.db

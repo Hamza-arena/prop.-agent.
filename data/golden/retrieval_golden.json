@@ -1,0 +1,88 @@
+{
+  "description": "Golden retrieval evaluation set for PropAgent AI (English, Roman Urdu, Urdu script)",
+  "queries": [
+    {
+      "id": "Q01",
+      "language": "roman_urdu",
+      "query": "DHA Lahore mein 4 crore ke andar 5 marla ghar",
+      "criteria": {
+        "society": "DHA",
+        "property_type": "house",
+        "purpose": "sale",
+        "max_price_pkr": 40000000
+      }
+    },
+    {
+      "id": "Q02",
+      "language": "english",
+      "query": "10 marla house in DHA Phase 6 Lahore under 6 crore",
+      "criteria": {
+        "canonical_code": "LHR-DHA-P6",
+        "property_type": "house",
+        "purpose": "sale",
+        "max_price_pkr": 60000000
+      }
+    },
+    {
+      "id": "Q03",
+      "language": "english",
+      "query": "5 marla plot in Bahria Town Lahore under 1.5 crore",
+      "criteria": {
+        "canonical_code": "LHR-BAHRIA-MAIN",
+        "property_type": "plot",
+        "purpose": "sale",
+        "max_price_pkr": 15000000
+      }
+    },
+    {
+      "id": "Q04",
+      "language": "english",
+      "query": "apartment in Gulberg 3 Lahore for rent",
+      "criteria": {
+        "canonical_code": "LHR-GULBERG-3",
+        "property_type": "apartment",
+        "purpose": "rent"
+      }
+    },
+    {
+      "id": "Q05",
+      "language": "urdu",
+      "query": "گلبرگ میں فلیٹ کرایہ",
+      "criteria": {
+        "canonical_code": "LHR-GULBERG-3",
+        "property_type": "apartment",
+        "purpose": "rent"
+      }
+    },
+    {
+      "id": "Q06",
+      "language": "roman_urdu",
+      "query": "Johar Town Lahore 10 marla plot 3 crore se kam",
+      "criteria": {
+        "canonical_code": "LHR-JOHAR-TOWN",
+        "property_type": "plot",
+        "purpose": "sale",
+        "max_price_pkr": 30000000
+      }
+    },
+    {
+      "id": "Q07",
+      "language": "english",
+      "query": "1 kanal house in Model Town Lahore",
+      "criteria": {
+        "canonical_code": "LHR-MODEL-TOWN",
+        "property_type": "house",
+        "purpose": "sale"
+      }
+    },
+    {
+      "id": "Q08",
+      "language": "urdu",
+      "query": "ڈی ایچ اے فیز 6 لاہور 10 مرلہ گھر",
+      "criteria": {
+        "property_type": "house",
+        "purpose": "sale"
+      }
+    }
+  ]
+}

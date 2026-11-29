@@ -1,0 +1,47 @@
+"""Application configuration loaded from environment variables."""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Typed application settings."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "PropAgent AI"
+    app_env: Literal["development", "test", "production"] = "development"
+    log_level: str = "INFO"
+    secret_key: str = "change-me-in-production-use-a-long-random-string"
+    cors_origins: str = "http://localhost:3000"
+
+    database_url: str = "postgresql+psycopg://propagent:propagent_dev_password@localhost:5432/propagent"
+    redis_url: str = "redis://localhost:6379/0"
+
+    llm_provider: Literal["gemini", "openai", "ollama", "none"] = "none"
+    llm_model: str = "gemini-2.0-flash"
+    gemini_api_key: str = ""
+    openai_api_key: str = ""
+    ollama_base_url: str = "http://localhost:11434"
+    llm_timeout_seconds: float = Field(default=15.0, ge=1.0, le=120.0)
+
+    stale_listing_days: int = Field(default=30, ge=1)
+    default_city: str = "Lahore"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        """Parse comma-separated CORS origins."""
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return cached settings instance."""
+    return Settings()
