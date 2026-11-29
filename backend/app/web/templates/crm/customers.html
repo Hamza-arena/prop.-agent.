@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Customers (CRM) — PropAgent AI{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap justify-between items-center gap-3">
+    <h1 class="text-xl font-semibold text-navy">Customers (CRM)</h1>
+    {% if 'customers.export' in effective_permissions %}
+      <a href="{{ url_for('crm.export_csv') }}" class="px-3 py-1.5 border border-navy text-navy rounded-lg text-xs font-medium">Export CSV</a>
+    {% endif %}
+  </div>
+  <form method="post" action="{{ url_for('crm.create_customer') }}" class="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-6 gap-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <input type="text" name="full_name" placeholder="Full Name" required class="px-3 py-1.5 border rounded text-sm" />
+    <select name="customer_type" class="px-3 py-1.5 border rounded text-sm"><option value="buyer">Buyer</option><option value="seller">Seller</option><option value="investor">Investor</option></select>
+    <input type="text" name="phone" placeholder="Phone" class="px-3 py-1.5 border rounded text-sm" />
+    <input type="text" name="cnic" placeholder="CNIC (35202-1234567-1)" class="px-3 py-1.5 border rounded text-sm" />
+    <input type="text" name="address" placeholder="Address" class="px-3 py-1.5 border rounded text-sm" />
+    <button type="submit" class="bg-navy text-white rounded text-sm font-medium">Add Customer</button>
+  </form>
+
+  <div class="bg-white border border-slate-200 rounded-xl p-4 overflow-x-auto">
+    <table class="w-full text-xs text-left">
+      <thead class="border-b"><tr><th class="py-2 pr-3">ID</th><th class="py-2 pr-3">Name</th><th class="py-2 pr-3">Type</th><th class="py-2 pr-3">KYC</th><th class="py-2">Action</th></tr></thead>
+      <tbody>
+        {% for c in customers %}
+        <tr class="border-b border-slate-100">
+          <td class="py-2 pr-3">{{ c.id }}</td>
+          <td class="py-2 pr-3 font-medium text-navy">{{ c.full_name }}</td>
+          <td class="py-2 pr-3">{{ c.customer_type }}</td>
+          <td class="py-2 pr-3">{{ 'Complete' if c.kyc_complete else 'Incomplete' }}</td>
+          <td class="py-2"><a href="{{ url_for('crm.customer_360', customer_id=c.id) }}" class="text-emerald-700 hover:underline">Open 360</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

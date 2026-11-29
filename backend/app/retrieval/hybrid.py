@@ -23,6 +23,8 @@ def _apply_structured_filters(
     for prop, loc in rows:
         if not filters.include_non_canonical and not prop.is_canonical:
             continue
+        if prop.status not in {"available", "active"}:
+            continue
         if filters.purpose and prop.purpose != filters.purpose:
             continue
         if filters.property_type and prop.property_type != filters.property_type:

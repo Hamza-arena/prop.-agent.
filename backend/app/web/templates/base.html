@@ -42,6 +42,12 @@
         <a href="{{ url_for('portal.simulator') }}" class="hover:text-emerald-300">Simulator</a>
         <a href="{{ url_for('portal.documents') }}" class="hover:text-emerald-300">Documents</a>
         <a href="{{ url_for('portal.settings') }}" class="hover:text-emerald-300">Settings</a>
+        {% if 'properties.view_internal' in effective_permissions %}
+          <a href="{{ url_for('inventory.list_inventory') }}" class="hover:text-emerald-300">Inventory</a>
+        {% endif %}
+        {% if 'customers.view_own' in effective_permissions %}
+          <a href="{{ url_for('crm.list_customers') }}" class="hover:text-emerald-300">Customers</a>
+        {% endif %}
         {% if 'admin.cities.manage' in effective_permissions %}
           <a href="{{ url_for('admin_cities.list_cities') }}" class="hover:text-emerald-300">Cities</a>
         {% endif %}

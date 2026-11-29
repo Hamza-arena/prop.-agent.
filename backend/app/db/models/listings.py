@@ -78,6 +78,15 @@ class Property(Base, MarketProvenanceMixin):
     sub_area_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("sub_areas.id"), nullable=True, index=True
     )
+    type_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("property_types.id"), nullable=True
+    )
+    listed_by_user_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id"), nullable=True, index=True
+    )
+    seller_customer_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("customers.id"), nullable=True
+    )
 
     title: Mapped[str] = mapped_column(String(300), nullable=False)
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)
@@ -113,7 +122,8 @@ class Property(Base, MarketProvenanceMixin):
     is_outlier: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     outlier_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
-    status: Mapped[str] = mapped_column(String(32), default="active", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="available", nullable=False, index=True)
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_updated: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False, index=True
     )
