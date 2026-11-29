@@ -53,6 +53,7 @@ from app.schemas.agents import SearchFilters
 from app.schemas.investment import InvestmentInput
 from app.schemas.orchestrator import ResearchRequest
 from app.schemas.valuation import ValuationRequest
+from app.services.dashboards import build_dashboard_payload, export_dashboard_csv
 
 portal_bp = Blueprint("portal", __name__)
 
@@ -80,12 +81,41 @@ def dashboard() -> str:
         ).all()
     )
     quota = g.db.scalar(select(UserQuota).where(UserQuota.user_id == current_user.id))
+    city_id = request.args.get("city_id", type=int)
+    property_type = (request.args.get("property_type") or "").strip() or None
+    dash = build_dashboard_payload(
+        g.db,
+        user=current_user,
+        city_id=city_id,
+        property_type=property_type,
+    )
+    from app.db.models.geo import City
+
+    cities = list(g.db.scalars(select(City).order_by(City.name.asc())).all())
     return render_template(
         "portal/dashboard.html",
         coverage=cov,
         saved_count=saved_count,
         alerts_count=alerts_count,
         quota=quota,
+        dash=dash,
+        cities=cities,
+        selected_city_id=city_id,
+        selected_type=property_type or "",
+    )
+
+
+@portal_bp.get("/dashboard/export")
+@require_permission("analytics.dashboard_own")
+def dashboard_export() -> Response:
+    city_id = request.args.get("city_id", type=int)
+    property_type = (request.args.get("property_type") or "").strip() or None
+    dash = build_dashboard_payload(g.db, user=current_user, city_id=city_id, property_type=property_type)
+    csv_data = export_dashboard_csv(dash)
+    return Response(
+        csv_data,
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=dashboard_metrics.csv"},
     )
 
 

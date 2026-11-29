@@ -2,20 +2,100 @@
 {% block title %}Dashboard — PropAgent AI{% endblock %}
 {% block content %}
 <div class="space-y-6">
-  <div class="flex items-center justify-between">
-    <h1 class="text-xl font-semibold text-navy">Research Dashboard</h1>
-    <span class="text-xs text-slate-500">Role: {{ current_role_name }}</span>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-semibold text-navy">Research &amp; Business Dashboard</h1>
+      <p class="text-xs text-slate-500">Scope: {{ dash.scope }} | Role: {{ current_role_name }}</p>
+    </div>
+    <form method="get" action="{{ url_for('portal.dashboard') }}" class="flex flex-wrap items-center gap-2">
+      <select name="city_id" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+        <option value="">All Cities</option>
+        {% for c in cities %}
+        <option value="{{ c.id }}" {% if selected_city_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="property_type" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+        <option value="">All Types</option>
+        <option value="house" {% if selected_type == 'house' %}selected{% endif %}>House</option>
+        <option value="plot" {% if selected_type == 'plot' %}selected{% endif %}>Plot</option>
+        <option value="apartment" {% if selected_type == 'apartment' %}selected{% endif %}>Apartment</option>
+      </select>
+      <button type="submit" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs">Apply</button>
+      <a href="{{ url_for('portal.dashboard_export', city_id=selected_city_id or '', property_type=selected_type) }}" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs">Export CSV</a>
+    </form>
   </div>
+
   {% if coverage.has_synthetic_data %}
   <div class="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-2.5 rounded-lg text-xs">
     <strong>Illustrative — not real market data:</strong> {{ coverage.synthetic_properties }} synthetic records loaded.
   </div>
   {% endif %}
-  <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
     <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Market Listings</p><p class="text-2xl font-bold text-navy">{{ coverage.total_properties }}</p></div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Active Sales</p><p class="text-2xl font-bold text-navy">{{ dash.kpis.active_sales }}</p></div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Collected (PKR)</p><p class="text-2xl font-bold text-emerald-700">{{ "{:,.0f}".format(dash.kpis.collected_pkr) }}</p></div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Pending / Overdue (PKR)</p><p class="text-2xl font-bold text-amber-700">{{ "{:,.0f}".format(dash.kpis.pending_pkr) }}</p></div>
     <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Saved Properties</p><p class="text-2xl font-bold text-navy">{{ saved_count }}</p></div>
     <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Unread Alerts</p><p class="text-2xl font-bold text-emerald-700">{{ alerts_count }}</p></div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">Open Offers</p><p class="text-2xl font-bold text-navy">{{ dash.kpis.open_offers }}</p></div>
     <div class="bg-white border border-slate-200 rounded-xl p-4"><p class="text-xs text-slate-500">AI Quota Today</p><p class="text-2xl font-bold text-navy">{% if quota %}{{ quota.daily_used }} / {{ quota.daily_ai_limit }}{% else %}0 / 20{% endif %}</p></div>
   </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% set chart_titles = [
+      ('sales_trend', '1. Sales Trend (Count & Revenue)'),
+      ('sales_velocity', '2. Sales Velocity (Avg Days to Sell)'),
+      ('inventory_donut', '3. Inventory Status Breakdown'),
+      ('remaining_by_city_type', '4. Remaining Inventory by City & Type'),
+      ('sales_by_type', '5. Sales by Property Type'),
+      ('payments_aging', '6. Payments Aging (Collected vs Pending vs Overdue)'),
+      ('sales_funnel', '7. Conversion Funnel'),
+      ('offers_per_property', '8. Offers per Property'),
+      ('waiting_list_depth', '9. Waiting-List Depth'),
+      ('asking_vs_sold', '10. Asking vs Sold vs AI Estimate'),
+      ('agent_performance', '11. Agent Performance'),
+      ('pending_work', '12. Pending Work Queue')
+    ] %}
+    {% for key, title in chart_titles %}
+    <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+      <h2 class="text-sm font-semibold text-slate-800">{{ title }}</h2>
+      <div class="h-44"><canvas id="chart_{{ key }}"></canvas></div>
+      <details class="text-xs text-slate-500">
+        <summary class="cursor-pointer">Data table</summary>
+        <pre class="mt-1 overflow-x-auto text-[11px]">{{ dash.charts[key] | tojson }}</pre>
+      </details>
+    </div>
+    {% endfor %}
+  </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+  if (typeof Chart === 'undefined') return;
+  const charts = {{ dash.charts | tojson }};
+  const mk = (id, type, labels, datasets) => {
+    const el = document.getElementById('chart_' + id);
+    if (!el) return;
+    new Chart(el, { type, data: { labels, datasets }, options: { responsive: true, maintainAspectRatio: false } });
+  };
+  mk('sales_trend', 'line', charts.sales_trend.labels, [{ label: 'Sales', data: charts.sales_trend.counts, borderColor: '#059669' }]);
+  mk('sales_velocity', 'bar', charts.sales_velocity.labels, [{ label: 'Avg Days', data: charts.sales_velocity.avg_days, backgroundColor: '#0f172a' }]);
+  mk('inventory_donut', 'doughnut', charts.inventory_donut.labels, [{ data: charts.inventory_donut.counts, backgroundColor: ['#10b981','#f59e0b','#3b82f6','#6366f1','#ef4444','#94a3b8'] }]);
+  mk('remaining_by_city_type', 'bar', charts.remaining_by_city_type.labels, [{ label: 'Available', data: charts.remaining_by_city_type.counts, backgroundColor: '#10b981' }]);
+  mk('sales_by_type', 'bar', charts.sales_by_type.labels, [{ label: 'Sold', data: charts.sales_by_type.counts, backgroundColor: '#3b82f6' }]);
+  mk('payments_aging', 'bar', charts.payments_aging.labels, [{ label: 'PKR', data: charts.payments_aging.amounts_pkr, backgroundColor: ['#10b981','#f59e0b','#ef4444'] }]);
+  mk('sales_funnel', 'bar', charts.sales_funnel.labels, [{ label: 'Count', data: charts.sales_funnel.counts, backgroundColor: '#6366f1' }]);
+  mk('offers_per_property', 'bar', charts.offers_per_property.labels, [{ label: 'Offers', data: charts.offers_per_property.counts, backgroundColor: '#0ea5e9' }]);
+  mk('waiting_list_depth', 'bar', charts.waiting_list_depth.labels, [{ label: 'Waitlisted', data: charts.waiting_list_depth.counts, backgroundColor: '#8b5cf6' }]);
+  mk('asking_vs_sold', 'bar', charts.asking_vs_sold.labels, [
+    { label: 'Asking', data: charts.asking_vs_sold.asking_pkr, backgroundColor: '#94a3b8' },
+    { label: 'Sold', data: charts.asking_vs_sold.sold_pkr, backgroundColor: '#10b981' },
+    { label: 'AI Est', data: charts.asking_vs_sold.ai_estimate_pkr, backgroundColor: '#f59e0b' }
+  ]);
+  mk('agent_performance', 'bar', charts.agent_performance.labels, [{ label: 'Sales', data: charts.agent_performance.counts, backgroundColor: '#059669' }]);
+  mk('pending_work', 'bar', charts.pending_work.labels, [{ label: 'Items', data: charts.pending_work.counts, backgroundColor: '#f43f5e' }]);
+})();
+</script>
 {% endblock %}
