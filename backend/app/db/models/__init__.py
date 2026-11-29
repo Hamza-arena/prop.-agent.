@@ -84,12 +84,21 @@ from app.db.models.sales import (
     SaleCancellation,
     WaitingListEntry,
 )
+from app.db.models.system import (
+    AppSetting,
+    ComparisonItem,
+    ComparisonSet,
+    DuplicateCluster,
+    EmailOutbox,
+    Notification,
+)
 
 __all__ = [
     "AgentRun",
     "AgentStep",
     "Alert",
     "Amenity",
+    "AppSetting",
     "Area",
     "AreaUnitDefinition",
     "AuditLog",
@@ -98,6 +107,8 @@ __all__ = [
     "CitySetting",
     "Commission",
     "Comparable",
+    "ComparisonItem",
+    "ComparisonSet",
     "ConsentRecord",
     "CostProfile",
     "Customer",
@@ -109,6 +120,8 @@ __all__ = [
     "DataSource",
     "Document",
     "DocumentExtraction",
+    "DuplicateCluster",
+    "EmailOutbox",
     "EvalRun",
     "Feedback",
     "IngestionJob",
@@ -122,6 +135,7 @@ __all__ = [
     "LoginAttempt",
     "ModelRegistry",
     "NearbyPlace",
+    "Notification",
     "Offer",
     "OfferEvent",
     "PasswordResetToken",

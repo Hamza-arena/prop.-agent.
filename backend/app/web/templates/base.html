@@ -77,6 +77,9 @@
         {% if 'admin.audit.view' in effective_permissions %}
           <a href="{{ url_for('admin_access.audit_viewer') }}" class="hover:text-emerald-300">Audit</a>
         {% endif %}
+        {% if 'admin.settings.manage' in effective_permissions %}
+          <a href="{{ url_for('admin_crud.index') }}" class="hover:text-emerald-300">Data Explorer</a>
+        {% endif %}
         <a href="{{ url_for('auth.profile') }}" class="hover:text-emerald-300">{{ current_user.full_name }}</a>
         <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />

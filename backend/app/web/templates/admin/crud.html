@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Admin Data Explorer — PropAgent AI{% endblock %}
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+  <aside class="bg-white border border-slate-200 rounded-xl p-4 max-h-[75vh] overflow-y-auto">
+    <h2 class="text-sm font-semibold text-slate-900 mb-3">Database Tables ({{ tables|length }})</h2>
+    <ul class="space-y-1 text-xs">
+      {% for t in tables %}
+      <li>
+        <a href="{{ url_for('admin_crud.view_table', table_name=t) }}"
+           class="block px-2 py-1 rounded {% if selected_table == t %}bg-emerald-600 text-white{% else %}hover:bg-slate-100 text-slate-700{% endif %}">
+          {{ t }}
+          {% if t in append_only_tables %}<span class="opacity-70">(append-only)</span>{% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </aside>
+
+  <section class="lg:col-span-3 space-y-4">
+    {% if selected_table %}
+      <div class="flex items-center justify-between">
+        <h1 class="text-xl font-bold text-slate-900">{{ selected_table }}</h1>
+        {% if is_append_only %}
+          <span class="px-2.5 py-1 rounded bg-amber-100 text-amber-800 text-xs font-medium">Append-Only (Read-Only)</span>
+        {% endif %}
+      </div>
+
+      {% if not is_append_only %}
+      <form method="post" action="{{ url_for('admin_crud.create_row', table_name=selected_table) }}" class="bg-white border border-slate-200 rounded-xl p-4 flex gap-3 items-center">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="payload_json" required placeholder='{"key": "value"}' class="flex-1 border rounded-lg px-3 py-2 text-xs font-mono">
+        <button type="submit" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-xs font-medium">Insert Row</button>
+      </form>
+      {% endif %}
+
+      <div class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+        <table class="min-w-full text-xs">
+          <thead class="bg-slate-50 text-slate-600 text-left">
+            <tr>
+              {% for c in columns %}
+              <th class="px-3 py-2">{{ c }}</th>
+              {% endfor %}
+              {% if not is_append_only and 'id' in columns %}<th class="px-3 py-2">Actions</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for r in rows %}
+            <tr>
+              {% for c in columns %}
+              <td class="px-3 py-2 max-w-[200px] truncate">{{ r[c] }}</td>
+              {% endfor %}
+              {% if not is_append_only and 'id' in columns %}
+              <td class="px-3 py-2">
+                <form method="post" action="{{ url_for('admin_crud.delete_row', table_name=selected_table, row_id=r['id']) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="text-rose-600 hover:underline">Delete</button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% else %}
+            <tr><td colspan="{{ columns|length + 1 }}" class="px-4 py-6 text-center text-slate-500">No rows in table.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-500 text-sm">
+        Select a table from the left sidebar to inspect or manage records.
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -153,6 +153,7 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
     # Register blueprints
     from app.web.admin_access import admin_access_bp
     from app.web.admin_cities import admin_cities_bp
+    from app.web.admin_crud import admin_crud_bp
     from app.web.admin_data import admin_data_bp
     from app.web.auth import auth_bp
     from app.web.crm import crm_bp
@@ -167,6 +168,7 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
     app.register_blueprint(sales_bp)
     app.register_blueprint(admin_access_bp)
     app.register_blueprint(admin_cities_bp)
+    app.register_blueprint(admin_crud_bp)
     app.register_blueprint(admin_data_bp)
 
     @app.get("/health")
