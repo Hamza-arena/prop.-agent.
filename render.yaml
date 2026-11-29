@@ -4,6 +4,7 @@ services:
     runtime: docker
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
+    preDeployCommand: alembic upgrade head
     healthCheckPath: /health
     envVars:
       - key: APP_ENV
