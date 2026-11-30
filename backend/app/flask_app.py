@@ -1,5 +1,6 @@
 """Flask application factory with Flask-Login, CSRF, Limiter, Talisman, and CLI."""
 
+import getpass
 import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -19,7 +20,7 @@ from app.core.config import Settings, get_settings, validate_production_settings
 from app.core.security import hash_password
 from app.db.models.auth import Role, User, UserSession
 from app.db.session import get_session_factory
-from app.permissions.policy import get_effective_permissions
+from app.permissions.policy import get_effective_permissions, record_audit
 from app.permissions.registry import seed_roles_and_permissions
 
 csrf = CSRFProtect()
@@ -221,26 +222,75 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
         click.echo("Reference roles and permissions seeded.")
 
     @app.cli.command("create-superadmin")
-    @click.option("--email", prompt=True)
-    @click.option("--full-name", prompt=True)
-    @click.option("--password", prompt=True, hide_input=True, confirmation_prompt=True)
-    def create_superadmin_cmd(email: str, full_name: str, password: str) -> None:
-        """Create a Super Admin user (no default credentials)."""
+    @click.option("--email", required=True, help="Email of the user to create or promote.")
+    @click.option("--name", default="Super Admin", show_default=True, help="Full name if creating a new user.")
+    def create_superadmin_cmd(email: str, name: str) -> None:
+        """Create or idempotently promote a Super Admin user (no default credentials)."""
+        clean_email = email.strip().lower()
         with session_factory() as db:
             seed_roles_and_permissions(db)
             role = db.scalar(select(Role).where(Role.name == "super_admin"))
-            assert role is not None
+            if role is None:
+                role = Role(name="super_admin", description="Super Administrator")
+                db.add(role)
+                db.flush()
+
+            existing = db.scalar(select(User).where(User.email == clean_email))
+            if existing is not None:
+                old_role = db.get(Role, existing.role_id)
+                old_role_name = old_role.name if old_role else None
+                if old_role_name == "super_admin" and existing.is_active and existing.status == "active":
+                    click.echo(f"User {clean_email} is already super admin.")
+                    return
+                existing.role_id = role.id
+                existing.is_active = True
+                existing.status = "active"
+                existing.permissions_version = (existing.permissions_version or 1) + 1
+                record_audit(
+                    db,
+                    actor_user_id=None,
+                    action="superadmin_created_or_promoted",
+                    resource_type="user",
+                    resource_id=str(existing.id),
+                    target_type="user",
+                    target_id=str(existing.id),
+                    before_json={"role": old_role_name, "actor": "cli"},
+                    after_json={"role": "super_admin", "actor": "cli"},
+                )
+                db.commit()
+                click.echo(f"Super Admin promoted: {clean_email}")
+                return
+
+            pw1 = getpass.getpass("Password (min 12 chars): ")
+            pw2 = getpass.getpass("Confirm password: ")
+            if pw1 != pw2:
+                raise click.ClickException("Passwords do not match.")
+            if len(pw1) < 12:
+                raise click.ClickException("Password must be at least 12 characters.")
+
             user = User(
-                email=email.strip().lower(),
-                full_name=full_name.strip(),
-                hashed_password=hash_password(password),
+                email=clean_email,
+                full_name=name.strip() or "Super Admin",
+                hashed_password=hash_password(pw1),
                 role_id=role.id,
                 is_active=True,
                 status="active",
                 email_verified_at=datetime.now(UTC),
             )
             db.add(user)
+            db.flush()
+            record_audit(
+                db,
+                actor_user_id=None,
+                action="superadmin_created_or_promoted",
+                resource_type="user",
+                resource_id=str(user.id),
+                target_type="user",
+                target_id=str(user.id),
+                before_json=None,
+                after_json={"role": "super_admin", "actor": "cli"},
+            )
             db.commit()
-        click.echo(f"Super Admin created: {email}")
+        click.echo(f"Super Admin created: {clean_email}")
 
     return app

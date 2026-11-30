@@ -101,3 +101,4 @@ All requirements in `AGENTS.md` Upgrade v3 §§9–17 apply in full.
 6. ADR for every significant decision; keep README current.
 7. Every phase ends with a **Phase Report**: built, tested, deployed to staging, known limitations, next step.
 8. If a rule here conflicts with a request, stop and ask.
+9. UI work must follow `docs/DESIGN.md`.
