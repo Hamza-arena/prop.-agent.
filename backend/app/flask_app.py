@@ -62,9 +62,9 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
         force_https=(cfg.app_env == "production"),
         content_security_policy={
             "default-src": "'self'",
-            "script-src": "'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net",
-            "style-src": "'self' 'unsafe-inline' https://fonts.googleapis.com",
-            "font-src": "'self' https://fonts.gstatic.com",
+            "script-src": "'self' https://unpkg.com",
+            "style-src": "'self'",
+            "font-src": "'self'",
             "img-src": "'self' data: https://*.tile.openstreetmap.org",
         },
         session_cookie_secure=(cfg.app_env == "production"),
@@ -177,6 +177,12 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
     @app.get("/health")
     def health() -> Response:
         return jsonify({"status": "ok", "app": cfg.app_name, "env": cfg.app_env})
+
+    @app.get("/dev/styleguide")
+    def dev_styleguide() -> str | tuple[str, int]:
+        if cfg.app_env == "production":
+            return render_template("errors/error.html", code=404, title="Page Not Found"), 404
+        return render_template("dev/styleguide.html")
 
     @app.get("/ready")
     def ready() -> tuple[Response, int]:

@@ -1,0 +1,9 @@
+# PropAgent AI — Design Notes (`docs/design-notes.md`)
+
+## Direction & Token Decisions
+- **Chosen Direction:** Direction A ("Survey Sheet") — `--paper: #F2F4EF`, `--surface: #FFFFFF`, `--surface-2: #E9EDE6`, `--ink: #1B2B34`, `--primary: #0F5C4D`, `--signal: #D99A00`.
+- **Self-Hosted Assets:** Replaced `cdn.tailwindcss.com` and `cdn.jsdelivr.net` with self-hosted `static/css/tokens.css`, `static/css/app.css`, `static/js/ui.js`, `static/js/chart-theme.js`, and vendored `static/js/chart.umd.min.js`.
+- **Rejected Generic Patterns:**
+  - Dropped `rounded-xl shadow-sm` white cards everywhere in favor of 1 px `--line` bordered surfaces (`--r-1`/`--r-2` radii) and `--shadow-pop` reserved for popovers/modals.
+  - Replaced middle-dot `A · B · C` strings, uppercase tracked labels, and `→` arrows on buttons with sentence-case labels and verb-only buttons.
+  - Split `base.html` into `layouts/portal.html`, `layouts/console.html` (with collapsible left rail & locked Co-Admin state), and `layouts/auth.html` (centred form, no hero).

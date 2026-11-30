@@ -1,82 +1,90 @@
 {% extends "base.html" %}
-{% block title %}Offers &amp; Waiting List — PropAgent AI{% endblock %}
+{% from "macros/ui.html" import button, empty_state, page_header, status_badge %}
+{% block title %}Offers and Waiting List — PropAgent AI{% endblock %}
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-  <div class="flex items-center justify-between">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900">Offers &amp; Waiting List</h1>
-      <p class="text-sm text-slate-600">Submit property offers, track waiting-list rank, and convert accepted offers into sales.</p>
-    </div>
-  </div>
+<div class="stack-md">
+  {{ page_header('Offers and waiting list', 'Submit property offers, track waiting-list rank, and convert accepted offers into sales.') }}
 
-  <form method="post" action="{{ url_for('sales.offers_submit') }}" class="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-6 gap-3">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <select name="property_id" required class="md:col-span-2 border rounded-lg px-3 py-2 text-sm">
-      <option value="">Select Property...</option>
-      {% for p in available_props %}
-      <option value="{{ p.id }}">#{{ p.id }} — {{ p.title }} (Asking: PKR {{ "{:,.0f}".format(p.price_pkr) }})</option>
-      {% endfor %}
-    </select>
-    <input type="text" name="offer_amount_pkr" required placeholder="Offer Amount (PKR)" class="border rounded-lg px-3 py-2 text-sm">
-    <input type="text" name="token_amount_pkr" placeholder="Token (PKR)" class="border rounded-lg px-3 py-2 text-sm">
-    <select name="financing_type" class="border rounded-lg px-3 py-2 text-sm">
-      <option value="cash">Cash</option>
-      <option value="installments">Installments</option>
-      <option value="mortgage">Bank Mortgage</option>
-    </select>
-    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm font-medium">Submit Offer</button>
+  <form method="post" action="{{ url_for('sales.offers_submit') }}" class="panel cluster">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="field" style="flex: 2; min-width: 220px;">
+      <label class="field-label" for="offer_prop">Property</label>
+      <select id="offer_prop" name="property_id" required class="field-input">
+        <option value="">Select property...</option>
+        {% for p in available_props %}
+        <option value="{{ p.id }}">#{{ p.id }} — {{ p.title }} (Asking: PKR {{ "{:,.0f}".format(p.price_pkr) }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label class="field-label" for="offer_amt">Offer amount (PKR)</label>
+      <input id="offer_amt" type="text" name="offer_amount_pkr" required class="field-input" />
+    </div>
+    <div class="field">
+      <label class="field-label" for="token_amt">Token (PKR)</label>
+      <input id="token_amt" type="text" name="token_amount_pkr" class="field-input" />
+    </div>
+    <div class="field">
+      <label class="field-label" for="fin_type">Financing</label>
+      <select id="fin_type" name="financing_type" class="field-input">
+        <option value="cash">Cash</option>
+        <option value="installments">Installments</option>
+        <option value="mortgage">Bank mortgage</option>
+      </select>
+    </div>
+    {{ button('Send offer', variant='primary') }}
   </form>
 
-  <div class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-    <table class="min-w-full text-sm">
-      <thead class="bg-slate-50 text-slate-600 text-left">
+  {% if offers %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
         <tr>
-          <th class="px-4 py-3">Offer #</th>
-          <th class="px-4 py-3">Property</th>
-          <th class="px-4 py-3">Amount (PKR)</th>
-          <th class="px-4 py-3">Financing</th>
-          <th class="px-4 py-3">Waiting List</th>
-          <th class="px-4 py-3">Status</th>
-          <th class="px-4 py-3">Actions</th>
+          <th>Offer</th>
+          <th>Property</th>
+          <th class="num">Amount (PKR)</th>
+          <th>Financing</th>
+          <th>Waiting list</th>
+          <th>Status</th>
+          <th>Actions</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-100">
+      <tbody>
         {% for o in offers %}
         <tr>
-          <td class="px-4 py-3 font-medium">#{{ o.id }}</td>
-          <td class="px-4 py-3">Property #{{ o.property_id }}</td>
-          <td class="px-4 py-3">PKR {{ "{:,.0f}".format(o.offer_amount_pkr) }}</td>
-          <td class="px-4 py-3">{{ o.financing_type }}</td>
-          <td class="px-4 py-3">
+          <td>#{{ o.id }}</td>
+          <td>Property #{{ o.property_id }}</td>
+          <td class="num">PKR {{ "{:,.0f}".format(o.offer_amount_pkr) }}</td>
+          <td>{{ o.financing_type|title }}</td>
+          <td>
             {% if o.id in wait_positions %}
-              <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-xs font-medium">
-                #{{ wait_positions[o.id].position }} of {{ wait_positions[o.id].total }}
-              </span>
+              <span class="badge badge-info">#{{ wait_positions[o.id].position }} of {{ wait_positions[o.id].total }}</span>
             {% else %}—{% endif %}
           </td>
-          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs">{{ o.status }}</span></td>
-          <td class="px-4 py-3">
+          <td>{{ status_badge(o.status) }}</td>
+          <td>
             {% if can_respond and o.status in ['submitted', 'countered', 'waitlisted'] %}
-            <div class="flex gap-2">
+            <div class="cluster">
               <form method="post" action="{{ url_for('sales.offers_respond', offer_id=o.id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="action" value="accept">
-                <button class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs">Accept</button>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="action" value="accept" />
+                {{ button('Accept', variant='primary', size='sm') }}
               </form>
               <form method="post" action="{{ url_for('sales.offers_respond', offer_id=o.id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="action" value="reject">
-                <button class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs">Reject</button>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="action" value="reject" />
+                {{ button('Reject', variant='danger', size='sm') }}
               </form>
             </div>
             {% else %}—{% endif %}
           </td>
         </tr>
-        {% else %}
-        <tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No offers found.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+  {% else %}
+  {{ empty_state('No offers yet. Add the first offer above.') }}
+  {% endif %}
 </div>
 {% endblock %}

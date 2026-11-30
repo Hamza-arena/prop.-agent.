@@ -1,10 +1,19 @@
-{% extends "base.html" %}
+{% extends "layouts/auth.html" %}
+{% from "macros/ui.html" import button %}
 {% block title %}{{ code }} — {{ title }}{% endblock %}
 {% block content %}
-<div class="bg-white border border-slate-200 rounded-xl p-8 max-w-lg mx-auto text-center space-y-3">
-  <p class="text-3xl font-bold text-navy">{{ code }}</p>
-  <h1 class="text-lg font-semibold text-navy">{{ title }}</h1>
-  <p class="text-sm text-slate-600">You do not have access or the requested resource was not found.</p>
-  <a href="{{ url_for('index') }}" class="inline-block bg-navy text-white px-4 py-2 rounded-lg text-sm">Return Home</a>
+<div class="stack-md">
+  <h1>{{ code }} — {{ title }}</h1>
+  <p style="margin: 0; color: var(--ink-2);">
+    {% if code == 401 %}Sign in to view this page.
+    {% elif code == 403 %}Your account does not have permission for this action. Ask your administrator if you need access.
+    {% elif code == 404 %}The page or record you requested could not be found.
+    {% elif code == 429 %}Too many requests were sent in a short window. Wait a moment and try again.
+    {% else %}The request could not be completed. Try again or contact support if the problem continues.{% endif %}
+  </p>
+  <div class="cluster">
+    {{ button('Go home', variant='primary', href=url_for('index')) }}
+    {% if code == 401 %}{{ button('Sign in', variant='secondary', href=url_for('auth.login')) }}{% endif %}
+  </div>
 </div>
 {% endblock %}

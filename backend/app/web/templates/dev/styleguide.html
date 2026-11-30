@@ -1,0 +1,62 @@
+{% extends "layouts/portal.html" %}
+{% from "macros/ui.html" import alert, button, confirm_modal, empty_state, field, kpi_strip, page_header, pagination, price_band, skeleton, status_badge, tabs, typeahead_select %}
+{% block title %}Styleguide — PropAgent AI{% endblock %}
+{% block content %}
+{{ page_header('Design system styleguide', 'Direction A (Survey Sheet) components and states. Disabled in production.', display=True) }}
+
+<section class="panel stack-md">
+  <h2>Buttons &amp; status badges</h2>
+  <div class="cluster">
+    {{ button('Save changes', variant='primary', type='button') }}
+    {{ button('Cancel', variant='secondary', type='button') }}
+    {{ button('View details', variant='quiet', type='button') }}
+    {{ button('Delete record', variant='danger', confirm_id='demo-confirm') }}
+  </div>
+  <div class="cluster">
+    {{ status_badge('available') }}
+    {{ status_badge('reserved') }}
+    {{ status_badge('sold') }}
+    {{ status_badge('overdue') }}
+    {{ status_badge('pending') }}
+  </div>
+</section>
+
+<section class="panel stack-md">
+  <h2>Price band bar (memorable element)</h2>
+  {{ price_band('PKR 4.90 Crore', 'PKR 5.30 Crore', 'PKR 5.70 Crore', 'PKR 5.40 Crore', 'medium', 14, '3 days ago') }}
+  {{ price_band('PKR 1.80 Crore', 'PKR 2.00 Crore', 'PKR 2.20 Crore', 'PKR 2.50 Crore', 'low', 4, '12 days ago', indicative=True) }}
+  {{ price_band('', '', '', 'PKR 3.20 Crore', 'low', 1, 'today') }}
+  <p class="field-help">Illustrative, not real market data.</p>
+</section>
+
+<section class="panel stack-md">
+  <h2>KPI strip &amp; tabs</h2>
+  {{ kpi_strip([
+    {'label': 'Available', 'value': '142'},
+    {'label': 'Reserved', 'value': '18'},
+    {'label': 'Sold this month', 'value': '9'},
+    {'label': 'Collected', 'value': 'PKR 12.40 Cr'}
+  ]) }}
+  {{ tabs([
+    {'key': 'overview', 'label': 'Overview', 'href': '#overview'},
+    {'key': 'offers', 'label': 'Offers', 'count': 5, 'href': '#offers'},
+    {'key': 'payments', 'label': 'Payments', 'count': 12, 'href': '#payments'}
+  ], 'overview') }}
+</section>
+
+<section class="panel stack-md">
+  <h2>Fields, alerts, empty state, skeleton &amp; pagination</h2>
+  <div class="grid-2">
+    {{ field('sample_price', 'Asking price (PKR)', value='54000000', help_text='Enter exact PKR amount.', error='') }}
+    {{ typeahead_select('sample_area', 'Area', [('dha-6', 'DHA Phase 6, Lahore'), ('bahria', 'Bahria Town, Lahore')]) }}
+  </div>
+  {{ alert('Offer sent. You are #2 in the waiting list.', 'success') }}
+  {{ alert('2 bookings expire within 48 hours.', 'warning') }}
+  {{ alert('Installment #3 is overdue. Record payment or send reminder.', 'danger') }}
+  {{ empty_state('No offers yet. Add the first offer for this property.', 'Send offer', '#') }}
+  {{ skeleton(3) }}
+  {{ pagination(1, 5, '/dev/styleguide') }}
+</section>
+
+{{ confirm_modal('demo-confirm', 'Delete sample record?', 'This action is irreversible. Audit history stays in the log.', '#', 'Delete record') }}
+{% endblock %}

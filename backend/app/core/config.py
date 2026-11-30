@@ -1,9 +1,9 @@
 """Application configuration loaded from environment variables."""
 
 from functools import lru_cache
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,6 +19,15 @@ class Settings(BaseSettings):
     app_name: str = "PropAgent AI"
     app_env: Literal["development", "test", "production"] = "development"
     debug: bool = False
+
+    @field_validator("debug", mode="before")
+    @classmethod
+    def _coerce_debug(cls, v: Any) -> bool:
+        if isinstance(v, bool):
+            return v
+        if isinstance(v, str):
+            return v.strip().lower() in {"1", "true", "yes", "on", "debug"}
+        return bool(v)
     log_level: str = "INFO"
     secret_key: str = "change-me-in-production-use-a-long-random-string"
     field_encryption_key: str = ""

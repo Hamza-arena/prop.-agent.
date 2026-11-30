@@ -1,53 +1,51 @@
 {% extends "base.html" %}
-{% block title %}Sales — PropAgent AI{% endblock %}
+{% from "macros/ui.html" import button, empty_state, page_header, status_badge %}
+{% block title %}Sales Ledger — PropAgent AI{% endblock %}
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-  <div class="flex items-center justify-between">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900">Sales Ledger</h1>
-      <p class="text-sm text-slate-600">Immutable transaction prices, balances, and cancellation management.</p>
-    </div>
-    <a href="{{ url_for('sales.payments_index') }}" class="bg-slate-900 text-white px-4 py-2 rounded-lg text-sm">Go to Payments</a>
-  </div>
+<div class="stack-md">
+  {{ page_header('Sales ledger', 'Immutable transaction prices, balances, and cancellation management.', 'View payments', url_for('sales.payments_index')) }}
 
-  <div class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-    <table class="min-w-full text-sm">
-      <thead class="bg-slate-50 text-slate-600 text-left">
+  {% if sales %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
         <tr>
-          <th class="px-4 py-3">Sale #</th>
-          <th class="px-4 py-3">Property</th>
-          <th class="px-4 py-3">Sale Price</th>
-          <th class="px-4 py-3">Paid</th>
-          <th class="px-4 py-3">Remaining</th>
-          <th class="px-4 py-3">Status</th>
-          <th class="px-4 py-3">Actions</th>
+          <th>Sale</th>
+          <th>Property</th>
+          <th class="num">Sale price (PKR)</th>
+          <th class="num">Paid (PKR)</th>
+          <th class="num">Remaining (PKR)</th>
+          <th>Status</th>
+          <th>Actions</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-100">
+      <tbody>
         {% for s in sales %}
         {% set bal = balances[s.id] %}
         <tr>
-          <td class="px-4 py-3 font-medium">#{{ s.id }}</td>
-          <td class="px-4 py-3">Property #{{ s.property_id }}</td>
-          <td class="px-4 py-3">PKR {{ "{:,.0f}".format(s.sale_price_pkr) }}</td>
-          <td class="px-4 py-3 text-emerald-700">PKR {{ "{:,.0f}".format(bal.paid_pkr) }}</td>
-          <td class="px-4 py-3 text-amber-700">PKR {{ "{:,.0f}".format(bal.remaining_pkr) }}</td>
-          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs">{{ s.status }}</span></td>
-          <td class="px-4 py-3">
+          <td>#{{ s.id }}</td>
+          <td>Property #{{ s.property_id }}</td>
+          <td class="num">{{ "{:,.0f}".format(s.sale_price_pkr) }}</td>
+          <td class="num">{{ "{:,.0f}".format(bal.paid_pkr) }}</td>
+          <td class="num">{{ "{:,.0f}".format(bal.remaining_pkr) }}</td>
+          <td>{{ status_badge(s.status) }}</td>
+          <td>
             {% if can_cancel and s.status != 'cancelled' %}
-            <form method="post" action="{{ url_for('sales.sales_cancel', sale_id=s.id) }}" class="flex gap-2">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="text" name="reason" placeholder="Reason" required class="border rounded px-2 py-1 text-xs">
-              <button class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs">Cancel Sale</button>
+            <form method="post" action="{{ url_for('sales.sales_cancel', sale_id=s.id) }}" class="cluster">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <label class="sr-only" for="cancel_reason_{{ s.id }}">Cancellation reason</label>
+              <input id="cancel_reason_{{ s.id }}" type="text" name="reason" placeholder="Reason" required class="field-input" style="max-width: 160px;" />
+              {{ button('Cancel sale', variant='danger', size='sm') }}
             </form>
             {% else %}—{% endif %}
           </td>
         </tr>
-        {% else %}
-        <tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No sales recorded yet.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+  {% else %}
+  {{ empty_state('No sales recorded yet.') }}
+  {% endif %}
 </div>
 {% endblock %}

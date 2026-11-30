@@ -1,27 +1,22 @@
-{% extends "base.html" %}
-{% block title %}Login — PropAgent AI{% endblock %}
+{% extends "layouts/auth.html" %}
+{% from "macros/ui.html" import button, field %}
+{% block title %}Sign in — PropAgent AI{% endblock %}
 {% block content %}
-<div class="bg-white border border-slate-200 rounded-xl p-6 max-w-md mx-auto space-y-4 shadow-sm">
-  <h1 class="text-xl font-semibold text-navy">Sign In</h1>
-  <form method="post" action="{{ url_for('auth.login') }}" class="space-y-3">
+<div class="stack-md">
+  <h1>Sign in</h1>
+  <form method="post" action="{{ url_for('auth.login') }}" class="stack-md">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
     {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}" />{% endif %}
-    <div>
-      <label class="block text-xs font-medium text-slate-600 mb-1">Email</label>
-      <input type="email" name="email" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
-    </div>
-    <div>
-      <label class="block text-xs font-medium text-slate-600 mb-1">Password</label>
-      <input type="password" name="password" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
-    </div>
-    <label class="flex items-center gap-2 text-xs text-slate-600">
-      <input type="checkbox" name="remember" value="1" /> Remember me
+    {{ field('email', 'Email address', type='email', required=True, placeholder='name@example.com') }}
+    {{ field('password', 'Password', type='password', required=True) }}
+    <label class="cluster" style="font-size: var(--fs-0); color: var(--ink-2);">
+      <input type="checkbox" name="remember" value="1" /> Keep me signed in
     </label>
-    <button type="submit" class="w-full bg-navy text-white py-2 rounded-lg text-sm font-medium">Sign In</button>
+    {{ button('Sign in', variant='primary') }}
   </form>
-  <div class="flex justify-between text-xs text-slate-600">
-    <a href="{{ url_for('auth.forgot_password') }}" class="hover:underline">Forgot password?</a>
-    <a href="{{ url_for('auth.register') }}" class="hover:underline">Create account</a>
+  <div class="cluster" style="justify-content: space-between; font-size: var(--fs-0);">
+    <a href="{{ url_for('auth.forgot_password') }}">Reset password</a>
+    <a href="{{ url_for('auth.register') }}">Create account</a>
   </div>
 </div>
 {% endblock %}
