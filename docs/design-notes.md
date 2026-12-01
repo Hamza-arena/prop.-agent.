@@ -6,4 +6,5 @@
 - **Rejected Generic Patterns:**
   - Dropped `rounded-xl shadow-sm` white cards everywhere in favor of 1 px `--line` bordered surfaces (`--r-1`/`--r-2` radii) and `--shadow-pop` reserved for popovers/modals.
   - Replaced middle-dot `A · B · C` strings, uppercase tracked labels, and `→` arrows on buttons with sentence-case labels and verb-only buttons.
-  - Split `base.html` into `layouts/portal.html`, `layouts/console.html` (with collapsible left rail & locked Co-Admin state), and `layouts/auth.html` (centred form, no hero).
+  - Split `base.html` into `layouts/portal.html`, `layouts/console.html` (with collapsible left rail & locked Co-Admin state), and `layouts/auth.html` (responsive public entry and sign-in panels).
+- **Public entry and sign-in:** Reworked the landing and sign-in pages around the Survey Sheet tokens, with clear account actions, responsive layout, and explicit estimate/data caveats. Failed sign-ins retain the email for correction. The local backend now points to the migrated development SQLite database so registration and sign-in do not hit the stale legacy database.

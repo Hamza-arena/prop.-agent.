@@ -60,7 +60,7 @@ def login() -> str | WerkzeugResponse:
 
         if _is_locked_out(email):
             flash("Account temporarily locked due to repeated failed attempts. Try again later.", "danger")
-            return render_template("auth/login.html", next_url=next_url), 429  # type: ignore[return-value]
+            return render_template("auth/login.html", next_url=next_url, email=email), 429  # type: ignore[return-value]
 
         user = g.db.scalar(select(User).where(User.email == email))
         valid, needs_rehash = (
@@ -78,7 +78,7 @@ def login() -> str | WerkzeugResponse:
         if not valid or user is None or not user.is_active or user.status != "active":
             g.db.commit()
             flash("Invalid email or password.", "danger")
-            return render_template("auth/login.html", next_url=next_url), 401  # type: ignore[return-value]
+            return render_template("auth/login.html", next_url=next_url, email=email), 401  # type: ignore[return-value]
 
         if needs_rehash:
             user.hashed_password = hash_password(password)
@@ -117,7 +117,11 @@ def login() -> str | WerkzeugResponse:
             return redirect(next_url)
         return redirect(url_for("index"))
 
-    return render_template("auth/login.html", next_url=request.args.get("next"))
+    return render_template(
+        "auth/login.html",
+        next_url=request.args.get("next"),
+        email=request.args.get("email", ""),
+    )
 
 
 @auth_bp.post("/logout")

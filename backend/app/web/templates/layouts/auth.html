@@ -10,8 +10,8 @@
 </head>
 <body>
   <main class="auth-shell">
-    <div class="auth-card stack-md">
-      <a href="{{ url_for('index') }}" class="brand-lockup">PropAgent AI</a>
+    <div class="auth-card{% if request.endpoint in ['index', 'auth.login'] %} auth-card-wide{% endif %} stack-md">
+      <a href="{{ url_for('index') }}" class="brand-lockup auth-brand"><span class="brand-mark" aria-hidden="true">P</span> PropAgent AI</a>
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
           <div class="stack-sm">

@@ -1,12 +1,30 @@
-{% extends "base.html" %}
-{% block title %}Welcome — PropAgent AI{% endblock %}
+{% extends "layouts/auth.html" %}
+{% block title %}PropAgent AI | Better Investment Decisions{% endblock %}
 {% block content %}
-<div class="bg-white border border-slate-200 rounded-xl p-8 max-w-2xl mx-auto text-center space-y-4">
-  <h1 class="text-2xl font-bold text-navy">PropAgent AI — Real-Estate Research &amp; Sales Platform</h1>
-  <p class="text-sm text-slate-600">Please sign in or register a customer account to access property research, valuations, and offers.</p>
-  <div class="flex justify-center gap-3">
-    <a href="{{ url_for('auth.login') }}" class="bg-navy text-white px-5 py-2.5 rounded-lg text-sm font-medium">Sign In</a>
-    <a href="{{ url_for('auth.register') }}" class="border border-navy text-navy px-5 py-2.5 rounded-lg text-sm font-medium">Register</a>
-  </div>
+<div class="public-home">
+  <section class="public-home-copy">
+    <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> Pakistan property research</p>
+    <h1 class="public-title">Make your next property move with <span>clarity.</span></h1>
+    <p class="public-lede">Explore property research, valuation estimates, and investment insights in one place.</p>
+    <div class="public-actions">
+      <a class="btn btn-primary btn-large" href="{{ url_for('auth.register') }}">Create your account <span aria-hidden="true">&rarr;</span></a>
+      <a class="btn btn-secondary btn-large" href="{{ url_for('auth.login') }}">Sign in</a>
+    </div>
+    <p class="public-note">Valuations are estimates with a range. Investment figures are based on stated assumptions.</p>
+  </section>
+  <aside class="public-summary" aria-label="Platform overview">
+    <div class="summary-heading">
+      <span class="summary-index">01 / RESEARCH</span>
+      <span class="badge badge-ok">Pakistan focused</span>
+    </div>
+    <h2>Understand the details before you decide.</h2>
+    <div class="summary-rule" aria-hidden="true"></div>
+    <ul class="summary-list">
+      <li><span class="summary-number">01</span><span><strong>Explore properties</strong><small>Browse listings and compare key details.</small></span></li>
+      <li><span class="summary-number">02</span><span><strong>Review estimates</strong><small>See valuation ranges and available evidence.</small></span></li>
+      <li><span class="summary-number">03</span><span><strong>Track your decisions</strong><small>Keep offers, documents, and updates together.</small></span></li>
+    </ul>
+    <p class="illustrative-note">Illustrative &mdash; not real market data</p>
+  </aside>
 </div>
 {% endblock %}
