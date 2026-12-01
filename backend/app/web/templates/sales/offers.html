@@ -1,159 +1,80 @@
 {% extends "base.html" %}
-{% from "macros/ui.html" import button, empty_state, icon, page_header, status_badge %}
-{% block title %}Offers and Waiting List — PropAgent AI{% endblock %}
+{% from "macros/ui.html" import alert, button, icon, status_badge %}
+{% block title %}Offers | PropAgent AI{% endblock %}
 {% block content %}
-<div class="stack-lg">
-  {{ page_header('Offers and waiting list', 'Submit property offers, track waiting-list rank, and convert accepted offers into sales.') }}
+{% set open_statuses = ['submitted', 'countered', 'waitlisted'] %}
+{% set open_offers = offers|selectattr('status', 'in', open_statuses)|list %}
+<div id="offers-charts" class="offers-page stack-lg" data-offers-charts='{{ offers_charts | tojson }}'>
+  <section class="dashboard-heading">
+    <div>
+      <p class="dashboard-eyebrow">Property workspace <span class="dashboard-dot" aria-hidden="true"></span> Offers</p>
+      <h1>Offers and waiting list</h1>
+      <p>Submit property offers, check your rank, and follow each offer’s status.</p>
+    </div>
+    <div class="dashboard-heading-actions">{{ button('Send an offer', variant='primary', href='#make-offer') }}</div>
+  </section>
 
-  <div id="offers-charts" class="grid-3" data-offers-charts='{{ offers_charts | tojson }}'>
-    <article class="panel stack-sm">
-      <div class="cluster" style="justify-content: space-between;">
-        <h2 style="font-size: var(--fs-2);">Offer trend</h2>
-        <button type="button" class="btn btn-quiet btn-sm" data-table-toggle="tbl_offer_trend">View as table</button>
-      </div>
-      <div style="height: 160px;"><canvas id="offerTrendChart" aria-label="Offer trend chart"></canvas></div>
-      <div id="tbl_offer_trend" class="table-wrap is-hidden">
-        <table class="data-table">
-          <thead><tr><th>Month</th><th class="num">Offers</th></tr></thead>
-          <tbody>
-            {% for lbl in offers_charts.trend.labels %}
-            <tr><td>{{ lbl }}</td><td class="num">{{ offers_charts.trend.counts[loop.index0] }}</td></tr>
-            {% else %}
-            <tr><td colspan="2">No offers yet.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </article>
-
-    <article class="panel stack-sm">
-      <div class="cluster" style="justify-content: space-between;">
-        <h2 style="font-size: var(--fs-2);">Waiting-list rank</h2>
-        <button type="button" class="btn btn-quiet btn-sm" data-table-toggle="tbl_offer_rank">View as table</button>
-      </div>
-      <div style="height: 160px;"><canvas id="rankChart" aria-label="Waiting list rank chart"></canvas></div>
-      <div id="tbl_offer_rank" class="table-wrap is-hidden">
-        <table class="data-table">
-          <thead><tr><th>Offer</th><th class="num">Rank</th></tr></thead>
-          <tbody>
-            {% for lbl in offers_charts.rank.labels %}
-            <tr><td>{{ lbl }}</td><td class="num">#{{ offers_charts.rank.ranks[loop.index0] }}</td></tr>
-            {% else %}
-            <tr><td colspan="2">No active waiting-list entries.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </article>
-
-    <article class="panel stack-sm">
-      <div class="cluster" style="justify-content: space-between;">
-        <h2 style="font-size: var(--fs-2);">Offers by property type</h2>
-        <button type="button" class="btn btn-quiet btn-sm" data-table-toggle="tbl_offer_types">View as table</button>
-      </div>
-      <div style="height: 160px;"><canvas id="propertyTypeChart" aria-label="Offers by property type chart"></canvas></div>
-      <div id="tbl_offer_types" class="table-wrap is-hidden">
-        <table class="data-table">
-          <thead><tr><th>Type</th><th class="num">Count</th></tr></thead>
-          <tbody>
-            {% for lbl in offers_charts.types.labels %}
-            <tr><td>{{ lbl }}</td><td class="num">{{ offers_charts.types.counts[loop.index0] }}</td></tr>
-            {% else %}
-            <tr><td colspan="2">No offers yet.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </article>
+  <div class="offers-overview">
+    <article class="dashboard-kpi"><div class="kpi-heading"><span class="kpi-icon kpi-icon-blue">{{ icon('send') }}</span></div><p class="kpi-label">All offers</p><strong class="kpi-value">{{ offers|length }}</strong><p class="kpi-footnote">Offers in your current view</p></article>
+    <article class="dashboard-kpi"><div class="kpi-heading"><span class="kpi-icon kpi-icon-green">{{ icon('check') }}</span></div><p class="kpi-label">Active offers</p><strong class="kpi-value">{{ open_offers|length }}</strong><p class="kpi-footnote">Submitted, countered, or waitlisted</p></article>
+    <article class="dashboard-kpi"><div class="kpi-heading"><span class="kpi-icon kpi-icon-amber">{{ icon('chart') }}</span></div><p class="kpi-label">Waiting list positions</p><strong class="kpi-value">{{ wait_positions|length }}</strong><p class="kpi-footnote">Position appears beside each offer</p></article>
   </div>
 
-  <section id="make-offer" class="panel stack-md">
-    <h2 style="font-size: var(--fs-2);">Make a new offer</h2>
-    <form method="post" action="{{ url_for('sales.offers_submit') }}" class="cluster" style="align-items: flex-end;">
+  <section id="make-offer" class="dashboard-card offer-form-card">
+    <div class="dashboard-card-heading"><div><p class="dashboard-eyebrow">NEW REQUEST</p><h2>Make a new offer</h2><p>Amounts are submitted in PKR and recorded to two decimal places.</p></div><span class="offer-form-mark">{{ icon('send') }}</span></div>
+    {% if available_props %}
+    <form method="post" action="{{ url_for('sales.offers_submit') }}" class="offer-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-      <div class="field" style="flex: 2; min-width: 220px;">
-        <label class="field-label" for="offer_prop">Property</label>
-        <select id="offer_prop" name="property_id" required class="field-input">
-          <option value="">Select property...</option>
-          {% for p in available_props %}
-          <option value="{{ p.id }}">#{{ p.id }} — {{ p.title }} (Asking: PKR {{ "{:,.0f}".format(p.price_pkr) }})</option>
-          {% endfor %}
-        </select>
+      <div class="field offer-property-field"><label class="field-label" for="offer_prop">Property</label>
+        <select id="offer_prop" name="property_id" required class="field-input"><option value="">Choose a property</option>{% for p in available_props %}<option value="{{ p.id }}">#{{ p.id }} — {{ p.title }} · Asking PKR {{ "{:,.0f}".format(p.price_pkr) }}</option>{% endfor %}</select>
       </div>
-      <div class="field">
-        <label class="field-label" for="offer_amt">Offer amount (PKR)</label>
-        <input id="offer_amt" type="number" step="any" min="1" name="offer_amount_pkr" required placeholder="45000000" class="field-input" />
-      </div>
-      <div class="field">
-        <label class="field-label" for="token_amt">Token (PKR)</label>
-        <input id="token_amt" type="number" step="any" min="0" name="token_amount_pkr" placeholder="500000" class="field-input" />
-      </div>
-      <div class="field">
-        <label class="field-label" for="fin_type">Financing</label>
-        <select id="fin_type" name="financing_type" class="field-input">
-          <option value="cash">Cash</option>
-          <option value="installments">Installments</option>
-          <option value="mortgage">Bank loan</option>
-        </select>
-      </div>
-      {{ button('Send offer', variant='primary') }}
+      <div class="field"><label class="field-label" for="offer_amt">Offer amount <span class="field-unit">PKR</span></label><input id="offer_amt" type="number" step="0.01" min="0.01" name="offer_amount_pkr" required placeholder="45000000" class="field-input" inputmode="decimal" /></div>
+      <div class="field"><label class="field-label" for="token_amt">Token amount <span class="field-unit">PKR</span></label><input id="token_amt" type="number" step="0.01" min="0" name="token_amount_pkr" placeholder="500000" class="field-input" inputmode="decimal" /></div>
+      <div class="field"><label class="field-label" for="fin_type">Financing</label><select id="fin_type" name="financing_type" class="field-input"><option value="cash">Cash</option><option value="installments">Installments</option><option value="mortgage">Bank loan</option></select></div>
+      <button class="btn btn-primary offer-submit" type="submit">Submit offer <span aria-hidden="true">&rarr;</span></button>
     </form>
-  </section>
-
-  <section class="stack-md">
-    <div class="cluster" style="justify-content: space-between;">
-      <h2 style="font-size: var(--fs-2);">Active offers ({{ offers|length }})</h2>
-    </div>
-
-    {% if offers %}
-    <div class="stack-md">
-      {% for o in offers %}
-      {% set prop = props_by_id.get(o.property_id) %}
-      <article class="prop-card">
-        <div class="prop-card-media">
-          <span>{{ prop.property_type|title if prop else 'Property' }} #{{ o.property_id }}</span>
-        </div>
-        <div class="stack-sm">
-          <div class="cluster" style="justify-content: space-between;">
-            <a href="{{ url_for('portal.property_detail', property_id=o.property_id) }}" class="display-title" style="font-size: var(--fs-3); color: var(--ink);">
-              {{ prop.title if prop else ('Property #' ~ o.property_id) }}
-            </a>
-            {{ status_badge(o.status) }}
-          </div>
-          <div class="cluster" style="justify-content: space-between;">
-            <span class="num" style="font-weight: 700;">Offer: PKR {{ "{:,.0f}".format(o.offer_amount_pkr) }}</span>
-            <span style="color: var(--ink-2); font-size: var(--fs-0);">Financing: {{ o.financing_type|title }}</span>
-            {% if o.id in wait_positions %}
-              <span class="badge badge-info">#{{ wait_positions[o.id].position }} of {{ wait_positions[o.id].total }}</span>
-            {% endif %}
-          </div>
-          <div class="cluster">
-            {{ button('View details', variant='secondary', size='sm', href=url_for('portal.property_detail', property_id=o.property_id)) }}
-            {% if can_respond and o.status in ['submitted', 'countered', 'waitlisted'] %}
-            <form method="post" action="{{ url_for('sales.offers_respond', offer_id=o.id) }}">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-              <input type="hidden" name="action" value="accept" />
-              {{ button('Accept', variant='primary', size='sm') }}
-            </form>
-            <form method="post" action="{{ url_for('sales.offers_respond', offer_id=o.id) }}">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-              <input type="hidden" name="action" value="reject" />
-              {{ button('Reject', variant='danger', size='sm') }}
-            </form>
-            {% endif %}
-          </div>
-        </div>
-      </article>
-      {% endfor %}
-    </div>
     {% else %}
-    <div class="empty-state stack-sm">
-      <div>{{ icon('warn') }}</div>
-      <p style="margin: 0; font-weight: 600;">No offers yet. Add the first offer above.</p>
-      <div>{{ button('Make an offer', variant='secondary', size='sm', href='#make-offer') }}</div>
-    </div>
+    <div class="offer-empty"><strong>No properties are currently open for offers.</strong><a href="{{ url_for('portal.discover') }}">Browse properties</a></div>
     {% endif %}
   </section>
+
+  <section class="dashboard-card offers-table-card">
+    <div class="dashboard-card-heading"><div><h2>Offer activity</h2><p>{{ open_offers|length }} active of {{ offers|length }} total offers</p></div><span class="dashboard-card-count">{{ offers|length }}</span></div>
+    {% if offers %}
+    <div class="table-wrap offers-table-wrap"><table class="data-table offers-table">
+      <thead><tr><th>Property</th><th class="num">Offer amount</th><th>Financing</th><th>Waiting list</th><th>Status</th><th>Submitted</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+        {% for o in offers %}{% set prop = props_by_id.get(o.property_id) %}
+        <tr>
+          <td><a class="offer-property-link" href="{{ url_for('portal.property_detail', property_id=o.property_id) }}">{{ prop.title if prop else ('Property #' ~ o.property_id) }}</a><small class="table-subtext">{{ prop.property_type|title if prop else 'Property' }} · #{{ o.property_id }}</small></td>
+          <td class="num"><strong>PKR {{ "{:,.0f}".format(o.offer_amount_pkr) }}</strong><small class="table-subtext">Token PKR {{ "{:,.0f}".format(o.token_amount_pkr or 0) }}</small></td>
+          <td>{{ o.financing_type|replace('_', ' ')|title }}</td>
+          <td>{% if o.id in wait_positions %}<span class="rank-pill">#{{ wait_positions[o.id].position }} <small>of {{ wait_positions[o.id].total }}</small></span>{% else %}<span class="field-help">Not queued</span>{% endif %}</td>
+          <td>{{ status_badge(o.status) }}</td>
+          <td>{{ o.created_at.strftime('%d %b %Y') }}</td>
+          <td><div class="offer-actions">
+            {% if can_respond and o.status in open_statuses %}
+            <form method="post" action="{{ url_for('sales.offers_respond', offer_id=o.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" /><input type="hidden" name="action" value="accept" /><button class="btn btn-primary btn-sm" type="submit">Accept</button></form>
+            <form method="post" action="{{ url_for('sales.offers_respond', offer_id=o.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" /><input type="hidden" name="action" value="reject" /><button class="btn btn-secondary btn-sm" type="submit">Reject</button></form>
+            {% else %}<a class="text-link" href="{{ url_for('portal.property_detail', property_id=o.property_id) }}">View</a>{% endif %}
+          </div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <div class="offer-empty"><strong>No offers yet.</strong><p>Choose a property above to submit your first offer.</p><a href="{{ url_for('portal.discover') }}">Browse properties</a></div>
+    {% endif %}
+  </section>
+
+  <details class="dashboard-more-insights">
+    <summary>Offer analytics <span class="details-hint">View trends and queue data</span></summary>
+    <div class="offers-analytics-grid">
+      <article class="dashboard-card analytics-card"><div class="dashboard-card-heading"><div><h2>Offer trend</h2><p>Offers by month</p></div>{{ icon('chart') }}</div><div class="dashboard-chart-stage"><canvas id="offerTrendChart" aria-label="Offer trend chart"></canvas></div></article>
+      <article class="dashboard-card analytics-card"><div class="dashboard-card-heading"><div><h2>Waiting-list rank</h2><p>Current rank by offer</p></div>{{ icon('chart') }}</div><div class="dashboard-chart-stage"><canvas id="rankChart" aria-label="Waiting list rank chart"></canvas></div></article>
+      <article class="dashboard-card analytics-card"><div class="dashboard-card-heading"><div><h2>Offers by property type</h2><p>Distribution of submitted offers</p></div>{{ icon('building') }}</div><div class="dashboard-chart-stage"><canvas id="propertyTypeChart" aria-label="Offers by property type chart"></canvas></div></article>
+    </div>
+  </details>
 </div>
 {% endblock %}
 {% block scripts %}

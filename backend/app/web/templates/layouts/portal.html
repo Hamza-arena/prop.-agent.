@@ -1,4 +1,4 @@
-{% from "macros/ui.html" import alert, button %}
+{% from "macros/ui.html" import alert, button, icon %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,62 +9,75 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
 </head>
 <body>
-  <div class="portal-shell">
-    <header class="portal-topbar">
-      <div class="cluster">
-        <a href="{{ url_for('index') }}" class="brand-lockup">PropAgent AI</a>
-        {% if current_user.is_authenticated and active_cities %}
-        <form method="post" action="{{ url_for('admin_cities.set_city') }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-          <label class="sr-only" for="portal-city-select">Active city</label>
-          <select id="portal-city-select" name="city_name" class="field-input" data-auto-submit>
-            {% for cname in active_cities %}<option value="{{ cname }}" {% if cname == current_city %}selected{% endif %}>{{ cname }}</option>{% endfor %}
-          </select>
-        </form>
-        {% else %}
-        <span class="badge">{{ current_city }}</span>
-        {% endif %}
-      </div>
-      <nav class="portal-nav" aria-label="Primary navigation">
+  {% set page_label = {'portal.dashboard': 'Dashboard', 'sales.offers_index': 'Offers', 'portal.discover': 'Discover', 'portal.compare': 'Compare', 'portal.assistant': 'AI assistant', 'portal.documents': 'Documents', 'auth.profile': 'Account'}.get(request.endpoint, 'Workspace') %}
+  <div class="console-shell">
+    <aside id="console-rail" class="console-rail" aria-label="Workspace navigation">
+      <a href="{{ url_for('index') }}" class="brand-lockup console-brand"><span class="brand-mark" aria-hidden="true">P</span><span>PropAgent <small>AI</small></span></a>
+      <nav class="console-navigation" aria-label="Workspace">
         {% if current_user.is_authenticated %}
-          <a href="{{ url_for('portal.discover') }}">Discover</a>
-          <a href="{{ url_for('portal.assistant') }}">Assistant</a>
-          <a href="{{ url_for('portal.compare') }}">Compare</a>
-          <a href="{{ url_for('portal.simulator') }}">Simulator</a>
-          <a href="{{ url_for('portal.documents') }}">Documents</a>
-          <a href="{{ url_for('sales.offers_index') }}">Offers</a>
-          <a href="{{ url_for('portal.dashboard') }}">Dashboard</a>
-          <a href="{{ url_for('auth.profile') }}">{{ current_user.full_name }}</a>
-          <form method="post" action="{{ url_for('auth.logout') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            {{ button('Sign out', variant='secondary', size='sm') }}
-          </form>
+        <p class="console-rail-group-label">Your property workspace</p>
+        <a href="{{ url_for('portal.dashboard') }}" class="console-rail-link{% if request.endpoint == 'portal.dashboard' %} is-active{% endif %}">{{ icon('dashboard') }} Dashboard</a>
+        <a href="{{ url_for('portal.discover') }}" class="console-rail-link{% if request.endpoint == 'portal.discover' %} is-active{% endif %}">{{ icon('building') }} Properties</a>
+        {% if 'offers.view_own' in effective_permissions %}<a href="{{ url_for('sales.offers_index') }}" class="console-rail-link{% if request.endpoint == 'sales.offers_index' %} is-active{% endif %}">{{ icon('send') }} Offers</a>{% endif %}
+
+        <p class="console-rail-group-label console-rail-spaced">Research</p>
+        <a href="{{ url_for('portal.discover') }}" class="console-rail-link">{{ icon('compass') }} Discover</a>
+        <a href="{{ url_for('portal.compare') }}" class="console-rail-link{% if request.endpoint == 'portal.compare' %} is-active{% endif %}">{{ icon('chart') }} Compare</a>
+        <a href="{{ url_for('portal.assistant') }}" class="console-rail-link{% if request.endpoint == 'portal.assistant' %} is-active{% endif %}">{{ icon('compass') }} AI assistant</a>
+        <a href="{{ url_for('portal.documents') }}" class="console-rail-link{% if request.endpoint == 'portal.documents' %} is-active{% endif %}">{{ icon('file') }} Documents</a>
+
+        <p class="console-rail-group-label console-rail-spaced">Account</p>
+        <a href="{{ url_for('portal.settings') }}" class="console-rail-link{% if request.endpoint == 'portal.settings' %} is-active{% endif %}">{{ icon('bell') }} Alerts &amp; settings</a>
+        <a href="{{ url_for('auth.profile') }}" class="console-rail-link{% if request.endpoint == 'auth.profile' %} is-active{% endif %}">{{ icon('users') }} Profile</a>
         {% else %}
-          <a href="{{ url_for('auth.login') }}">Sign in</a>
-          {{ button('Create account', variant='primary', size='sm', href=url_for('auth.register')) }}
+        <p class="console-rail-group-label">Welcome</p>
+        <a href="{{ url_for('auth.login') }}" class="console-rail-link">{{ icon('users') }} Sign in</a>
+        <a href="{{ url_for('auth.register') }}" class="console-rail-link">{{ icon('check') }} Create account</a>
         {% endif %}
       </nav>
-    </header>
-
-    <main class="portal-main stack-md">
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-          <div class="stack-sm">
-            {% for category, msg in messages %}{{ alert(msg, category) }}{% endfor %}
-          </div>
-        {% endif %}
-      {% endwith %}
-      {% block content %}{% endblock %}
-    </main>
-
-    {% if current_user.is_authenticated %}
-    <nav class="mobile-bottom-bar" aria-label="Mobile navigation">
-      <a href="{{ url_for('portal.discover') }}">Discover</a>
-      <a href="{{ url_for('portal.compare') }}">Compare</a>
-      <a href="{{ url_for('portal.assistant') }}">Assistant</a>
-      <a href="{{ url_for('auth.profile') }}">Account</a>
-    </nav>
-    {% endif %}
+      {% if current_user.is_authenticated %}
+      <a href="{{ url_for('auth.profile') }}" class="sidebar-profile">
+        <span class="sidebar-avatar">{{ current_user.full_name[:1]|upper }}</span>
+        <span class="sidebar-profile-copy"><strong>{{ current_user.full_name }}</strong><small>{{ current_role_name|replace('_', ' ')|title }}</small></span>
+        {{ icon('settings') }}
+      </a>
+      {% endif %}
+    </aside>
+    <div class="console-body">
+      <header class="console-topbar">
+        <div class="topbar-leading">
+          <button type="button" class="btn btn-secondary btn-sm mobile-menu-btn" data-drawer-toggle aria-label="Toggle navigation">{{ icon('menu') }}</button>
+          <div class="breadcrumbs"><span>Workspace</span><span class="breadcrumb-divider">/</span><strong>{{ page_label }}</strong></div>
+        </div>
+        <div class="topbar-actions">
+          {% if current_user.is_authenticated %}<form class="topbar-search" method="get" action="{{ url_for('portal.discover') }}" role="search">
+            {{ icon('search') }}<input type="search" name="q" aria-label="Search properties" placeholder="Search properties..." />
+          </form>{% endif %}
+          {% if current_user.is_authenticated and active_cities %}
+          <form method="post" action="{{ url_for('admin_cities.set_city') }}" class="topbar-city">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            {{ icon('pin') }}<label class="sr-only" for="portal-city-select">Active city</label>
+            <select id="portal-city-select" name="city_name" data-auto-submit>
+              {% for cname in active_cities %}<option value="{{ cname }}" {% if cname == current_city %}selected{% endif %}>{{ cname }}</option>{% endfor %}
+            </select>{{ icon('chevron-down') }}
+          </form>
+          {% else %}<span class="topbar-city">{{ icon('pin') }} {{ current_city }}</span>{% endif %}
+          {% if current_user.is_authenticated and 'analytics.reports_own' in effective_permissions %}<a href="{{ url_for('portal.settings') }}" class="topbar-icon-button" aria-label="Notifications and settings">{{ icon('bell') }}</a>{% endif %}
+          {% if 'offers.create' in effective_permissions %}
+            {% if request.endpoint == 'sales.offers_index' %}{% set offer_href = '#make-offer' %}{% else %}{% set offer_href = url_for('sales.offers_index') ~ '#make-offer' %}{% endif %}
+            {{ button('Send offer', variant='primary', size='sm', href=offer_href) }}
+          {% endif %}
+          {% if current_user.is_authenticated %}
+          <a href="{{ url_for('auth.profile') }}" class="topbar-user"><span class="topbar-avatar">{{ current_user.full_name[:1]|upper }}</span><span><strong>{{ current_user.full_name }}</strong><small>{{ current_role_name|replace('_', ' ')|title }}</small></span></a>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="topbar-logout"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />{{ button('Sign out', variant='secondary', size='sm') }}</form>
+          {% else %}{{ button('Sign in', variant='secondary', size='sm', href=url_for('auth.login')) }}{{ button('Register', variant='primary', size='sm', href=url_for('auth.register')) }}{% endif %}
+        </div>
+      </header>
+      <main class="console-main">
+        {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="stack-sm">{% for category, msg in messages %}{{ alert(msg, category) }}{% endfor %}</div>{% endif %}{% endwith %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
   </div>
   <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
   {% block scripts %}{% endblock %}

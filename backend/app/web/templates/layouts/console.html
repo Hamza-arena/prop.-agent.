@@ -9,108 +9,76 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
 </head>
 <body>
+  {% set page_label = {'portal.dashboard': 'Dashboard', 'sales.offers_index': 'Offers', 'inventory.list_inventory': 'Properties', 'crm.list_customers': 'Customers', 'sales.sales_index': 'Sales', 'sales.payments_index': 'Payments'}.get(request.endpoint, 'Workspace') %}
   <div class="console-shell">
-    <aside id="console-rail" class="console-rail" aria-label="Console navigation">
-      <a href="{{ url_for('index') }}" class="brand-lockup">PropAgent AI</a>
+    <aside id="console-rail" class="console-rail" aria-label="Workspace navigation">
+      <a href="{{ url_for('index') }}" class="brand-lockup console-brand"><span class="brand-mark" aria-hidden="true">P</span><span>PropAgent <small>AI</small></span></a>
+      <nav class="console-navigation" aria-label="Workspace">
+        <p class="console-rail-group-label">Your property workspace</p>
+        <a href="{{ url_for('portal.dashboard') }}" class="console-rail-link{% if request.endpoint == 'portal.dashboard' %} is-active{% endif %}">{{ icon('dashboard') }} Dashboard</a>
+        {% if 'properties.view_internal' in effective_permissions %}<a href="{{ url_for('inventory.list_inventory') }}" class="console-rail-link{% if request.endpoint == 'inventory.list_inventory' %} is-active{% endif %}">{{ icon('building') }} Properties</a>{% endif %}
+        {% if 'offers.view_own' in effective_permissions %}<a href="{{ url_for('sales.offers_index') }}" class="console-rail-link{% if request.endpoint == 'sales.offers_index' %} is-active{% endif %}">{{ icon('send') }} Offers</a>{% endif %}
+        {% if 'customers.view_own' in effective_permissions %}<a href="{{ url_for('crm.list_customers') }}" class="console-rail-link{% if request.endpoint == 'crm.list_customers' %} is-active{% endif %}">{{ icon('users') }} Customers</a>{% endif %}
 
-      <div>
-        <div class="console-rail-group-label">Work</div>
-        <div class="stack-sm">
-          <a href="{{ url_for('portal.dashboard') }}" class="console-rail-link">Dashboard</a>
-          {% if 'properties.view_internal' in effective_permissions %}
-            <a href="{{ url_for('inventory.list_inventory') }}" class="console-rail-link">Properties</a>
-          {% endif %}
-          {% if 'customers.view_own' in effective_permissions %}
-            <a href="{{ url_for('crm.list_customers') }}" class="console-rail-link">Customers</a>
-          {% endif %}
-          {% if 'offers.view_own' in effective_permissions %}
-            <a href="{{ url_for('sales.offers_index') }}" class="console-rail-link">Offers</a>
-          {% endif %}
-          {% if 'sales.view_own' in effective_permissions %}
-            <a href="{{ url_for('sales.sales_index') }}" class="console-rail-link">Sales</a>
-          {% endif %}
-          {% if 'payments.view_own' in effective_permissions %}
-            <a href="{{ url_for('sales.payments_index') }}" class="console-rail-link">Payments</a>
-          {% endif %}
-        </div>
-      </div>
+        <p class="console-rail-group-label console-rail-spaced">Intelligence</p>
+        <a href="{{ url_for('portal.discover') }}" class="console-rail-link{% if request.endpoint == 'portal.discover' %} is-active{% endif %}">{{ icon('compass') }} Discover</a>
+        <a href="{{ url_for('portal.documents') }}" class="console-rail-link{% if request.endpoint == 'portal.documents' %} is-active{% endif %}">{{ icon('file') }} Documents</a>
 
-      <div>
-        <div class="console-rail-group-label">Insight</div>
-        <div class="stack-sm">
-          <a href="{{ url_for('portal.discover') }}" class="console-rail-link">Discover</a>
-          <a href="{{ url_for('portal.assistant') }}" class="console-rail-link">AI research</a>
-          <a href="{{ url_for('portal.documents') }}" class="console-rail-link">Documents</a>
-        </div>
-      </div>
+        {% if 'sales.view_own' in effective_permissions or 'payments.view_own' in effective_permissions %}
+        <p class="console-rail-group-label console-rail-spaced">Transactions</p>
+        {% if 'sales.view_own' in effective_permissions %}<a href="{{ url_for('sales.sales_index') }}" class="console-rail-link{% if request.endpoint == 'sales.sales_index' %} is-active{% endif %}">{{ icon('chart') }} Sales</a>{% endif %}
+        {% if 'payments.view_own' in effective_permissions %}<a href="{{ url_for('sales.payments_index') }}" class="console-rail-link{% if request.endpoint == 'sales.payments_index' %} is-active{% endif %}">{{ icon('card') }} Payments</a>{% endif %}
+        {% endif %}
 
-      <div>
-        <div class="console-rail-group-label">Admin</div>
-        <div class="stack-sm">
-          {% if 'admin.users.view' in effective_permissions %}
-            <a href="{{ url_for('admin_access.list_users') }}" class="console-rail-link">Users</a>
-          {% elif current_role_name == 'co_admin' %}
-            <span class="console-rail-link is-locked" title="Access locked, ask your administrator">{{ icon('lock') }} Users (Locked)</span>
-          {% endif %}
-          {% if 'admin.permissions.grant' in effective_permissions %}
-            <a href="{{ url_for('admin_access.roles_matrix') }}" class="console-rail-link">Roles</a>
-          {% endif %}
-          {% if 'admin.cities.manage' in effective_permissions %}
-            <a href="{{ url_for('admin_cities.list_cities') }}" class="console-rail-link">Cities</a>
-          {% endif %}
-          {% if 'admin.data.import' in effective_permissions %}
-            <a href="{{ url_for('admin_data.ingestion') }}" class="console-rail-link">Ingestion</a>
-          {% endif %}
-          {% if 'admin.review_queue.resolve' in effective_permissions %}
-            <a href="{{ url_for('admin_data.review_queue') }}" class="console-rail-link">Review queue</a>
-          {% endif %}
-          {% if 'admin.models.view' in effective_permissions %}
-            <a href="{{ url_for('admin_data.models_and_eval') }}" class="console-rail-link">Models</a>
-          {% endif %}
-          {% if 'admin.audit.view' in effective_permissions %}
-            <a href="{{ url_for('admin_access.audit_viewer') }}" class="console-rail-link">Audit log</a>
-          {% endif %}
-          {% if 'admin.settings.manage' in effective_permissions %}
-            <a href="{{ url_for('admin_crud.index') }}" class="console-rail-link">Data explorer</a>
-          {% endif %}
-        </div>
-      </div>
+        {% if 'admin.users.view' in effective_permissions or 'admin.permissions.grant' in effective_permissions or 'admin.cities.manage' in effective_permissions or 'admin.settings.manage' in effective_permissions or 'admin.data.import' in effective_permissions or 'admin.review_queue.resolve' in effective_permissions or 'admin.models.view' in effective_permissions or 'admin.audit.view' in effective_permissions or current_role_name == 'co_admin' %}
+        <p class="console-rail-group-label console-rail-spaced">Administration</p>
+        {% if 'admin.users.view' in effective_permissions %}<a href="{{ url_for('admin_access.list_users') }}" class="console-rail-link">{{ icon('users') }} Users</a>{% elif current_role_name == 'co_admin' %}<span class="console-rail-link is-locked" title="Access locked, ask your administrator">{{ icon('lock') }} Users locked</span>{% endif %}
+        {% if 'admin.permissions.grant' in effective_permissions %}<a href="{{ url_for('admin_access.roles_matrix') }}" class="console-rail-link">{{ icon('lock') }} Roles &amp; access</a>{% endif %}
+        {% if 'admin.cities.manage' in effective_permissions %}<a href="{{ url_for('admin_cities.list_cities') }}" class="console-rail-link">{{ icon('pin') }} Cities</a>{% endif %}
+        {% if 'admin.data.import' in effective_permissions %}<a href="{{ url_for('admin_data.ingestion') }}" class="console-rail-link">{{ icon('file') }} Ingestion</a>{% endif %}
+        {% if 'admin.review_queue.resolve' in effective_permissions %}<a href="{{ url_for('admin_data.review_queue') }}" class="console-rail-link">{{ icon('check') }} Review queue</a>{% endif %}
+        {% if 'admin.models.view' in effective_permissions %}<a href="{{ url_for('admin_data.models_and_eval') }}" class="console-rail-link">{{ icon('chart') }} Models</a>{% endif %}
+        {% if 'admin.audit.view' in effective_permissions %}<a href="{{ url_for('admin_access.audit_viewer') }}" class="console-rail-link">{{ icon('file') }} Audit log</a>{% endif %}
+        {% if 'admin.settings.manage' in effective_permissions %}<a href="{{ url_for('admin_crud.index') }}" class="console-rail-link">{{ icon('settings') }} Settings</a>{% endif %}
+        {% endif %}
+      </nav>
+      <a href="{{ url_for('auth.profile') }}" class="sidebar-profile">
+        <span class="sidebar-avatar">{{ current_user.full_name[:1]|upper }}</span>
+        <span class="sidebar-profile-copy"><strong>{{ current_user.full_name }}</strong><small>{{ current_role_name|replace('_', ' ')|title }}</small></span>
+        {{ icon('settings') }}
+      </a>
     </aside>
 
     <div class="console-body">
       <header class="console-topbar">
-        <div class="cluster">
-          <button type="button" class="btn btn-secondary btn-sm mobile-menu-btn" data-drawer-toggle aria-label="Toggle navigation">
-            {{ icon('menu') }} Menu
-          </button>
-          {% if current_user.is_authenticated and active_cities %}
-          <form method="post" action="{{ url_for('admin_cities.set_city') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            <label class="sr-only" for="console-city-select">Active city</label>
-            <select id="console-city-select" name="city_name" class="field-input" data-auto-submit>
-              {% for cname in active_cities %}<option value="{{ cname }}" {% if cname == current_city %}selected{% endif %}>{{ cname }}</option>{% endfor %}
-            </select>
-          </form>
-          {% endif %}
+        <div class="topbar-leading">
+          <button type="button" class="btn btn-secondary btn-sm mobile-menu-btn" data-drawer-toggle aria-label="Toggle navigation">{{ icon('menu') }}</button>
+          <div class="breadcrumbs"><span>Workspace</span><span class="breadcrumb-divider">/</span><strong>{{ page_label }}</strong></div>
         </div>
-        <div class="cluster">
-          <a href="{{ url_for('auth.profile') }}">{{ current_user.full_name }}</a>
-          <span class="badge">{{ current_role_name }}</span>
-          <form method="post" action="{{ url_for('auth.logout') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            {{ button('Sign out', variant='secondary', size='sm') }}
+        <div class="topbar-actions">
+          <form class="topbar-search" method="get" action="{{ url_for('portal.discover') }}" role="search">
+            {{ icon('search') }}<input type="search" name="q" aria-label="Search properties" placeholder="Search properties..." />
           </form>
+          {% if active_cities %}
+          <form method="post" action="{{ url_for('admin_cities.set_city') }}" class="topbar-city">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            {{ icon('pin') }}<label class="sr-only" for="console-city-select">Active city</label>
+            <select id="console-city-select" name="city_name" data-auto-submit>
+              {% for cname in active_cities %}<option value="{{ cname }}" {% if cname == current_city %}selected{% endif %}>{{ cname }}</option>{% endfor %}
+            </select>{{ icon('chevron-down') }}
+          </form>
+          {% else %}<span class="topbar-city">{{ icon('pin') }} {{ current_city }}</span>{% endif %}
+          {% if 'analytics.reports_own' in effective_permissions %}<a href="{{ url_for('portal.settings') }}" class="topbar-icon-button" aria-label="Notifications and settings">{{ icon('bell') }}</a>{% endif %}
+          {% if 'offers.create' in effective_permissions %}
+            {% if request.endpoint == 'sales.offers_index' %}{% set offer_href = '#make-offer' %}{% else %}{% set offer_href = url_for('sales.offers_index') ~ '#make-offer' %}{% endif %}
+            {{ button('Send offer', variant='primary', size='sm', href=offer_href) }}
+          {% endif %}
+          <a href="{{ url_for('auth.profile') }}" class="topbar-user"><span class="topbar-avatar">{{ current_user.full_name[:1]|upper }}</span><span><strong>{{ current_user.full_name }}</strong><small>{{ current_role_name|replace('_', ' ')|title }}</small></span></a>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="topbar-logout"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />{{ button('Sign out', variant='secondary', size='sm') }}</form>
         </div>
       </header>
-
-      <main class="console-main stack-md">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-          {% if messages %}
-            <div class="stack-sm">
-              {% for category, msg in messages %}{{ alert(msg, category) }}{% endfor %}
-            </div>
-          {% endif %}
-        {% endwith %}
+      <main class="console-main">
+        {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="stack-sm">{% for category, msg in messages %}{{ alert(msg, category) }}{% endfor %}</div>{% endif %}{% endwith %}
         {% block content %}{% endblock %}
       </main>
     </div>

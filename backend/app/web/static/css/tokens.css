@@ -21,6 +21,33 @@
   --info: #2A5C8A;
   --info-tint: #E8F0F7;
 
+  --workspace-bg: #F8FAFC;
+  --workspace-navy: #0F172A;
+  --workspace-navy-hover: #1E293B;
+  --workspace-accent: #059669;
+  --workspace-accent-hover: #047857;
+  --workspace-accent-tint: #D1FAE5;
+  --workspace-amber: #B45309;
+  --workspace-amber-tint: #FEF3C7;
+  --workspace-blue: #2563EB;
+  --workspace-blue-tint: #DBEAFE;
+  --workspace-violet: #7C3AED;
+  --workspace-violet-tint: #EDE9FE;
+  --workspace-border: #E2E8F0;
+  --workspace-muted: #64748B;
+  --workspace-white: #FFFFFF;
+  --workspace-slate-100: #F1F5F9;
+  --workspace-slate-200: #E2E8F0;
+  --workspace-slate-300: #CBD5E1;
+  --workspace-slate-400: #94A3B8;
+  --workspace-slate-600: #475569;
+  --workspace-slate-700: #334155;
+  --workspace-accent-soft: #34D399;
+  --workspace-accent-focus: #6EE7B7;
+  --workspace-amber-border: #FDE68A;
+  --workspace-amber-deep: #92400E;
+  --workspace-border-soft: #EEF2F6;
+
   --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
   --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-urdu: "Noto Nastaliq Urdu", serif;

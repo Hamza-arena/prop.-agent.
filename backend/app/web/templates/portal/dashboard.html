@@ -1,18 +1,29 @@
 {% extends "base.html" %}
-{% from "macros/ui.html" import alert, button, kpi_strip, page_header %}
-{% block title %}Dashboard — PropAgent AI{% endblock %}
+{% from "macros/ui.html" import alert, button, icon %}
+{% block title %}Dashboard | PropAgent AI{% endblock %}
 {% block content %}
-<div class="stack-lg">
-  {{ page_header('Research and business dashboard', 'Scope: ' ~ dash.scope ~ ' | Role: ' ~ current_role_name, display=(dash.scope == 'customer')) }}
+{% set wait_data = dash.charts.waiting_list_depth %}
+{% set sales_data = dash.charts.sales_trend %}
+{% set portfolio_value = dash.kpis.total_revenue_pkr %}
+<div id="dashboard-charts" class="dashboard-page stack-lg" data-charts='{{ dash.charts | tojson }}'>
+  <section class="dashboard-heading">
+    <div>
+      <p class="dashboard-eyebrow">{{ current_city }} workspace <span class="dashboard-dot" aria-hidden="true"></span> {{ dash.scope|title }} view</p>
+      <h1>Dashboard</h1>
+      <p>Review your property inventory, sales activity, and offers.</p>
+    </div>
+    <div class="dashboard-heading-actions">
+      {{ button('Explore properties', variant='secondary', href=url_for('portal.discover')) }}
+      {% if 'offers.create' in effective_permissions %}{{ button('Send an offer', variant='primary', href=url_for('sales.offers_index') ~ '#make-offer') }}{% endif %}
+    </div>
+  </section>
 
-  <form method="get" action="{{ url_for('portal.dashboard') }}" class="panel cluster">
+  <form method="get" action="{{ url_for('portal.dashboard') }}" class="dashboard-filters">
     <div class="field">
       <label class="field-label" for="dash-city">City</label>
       <select id="dash-city" name="city_id" class="field-input">
         <option value="">All cities</option>
-        {% for c in cities %}
-        <option value="{{ c.id }}" {% if selected_city_id == c.id %}selected{% endif %}>{{ c.name }}</option>
-        {% endfor %}
+        {% for c in cities %}<option value="{{ c.id }}" {% if selected_city_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
       </select>
     </div>
     <div class="field">
@@ -24,81 +35,97 @@
         <option value="apartment" {% if selected_type == 'apartment' %}selected{% endif %}>Apartment</option>
       </select>
     </div>
-    {{ button('Apply filters', variant='primary', size='sm') }}
-    {{ button('Export CSV', variant='secondary', size='sm', href=url_for('portal.dashboard_export', city_id=selected_city_id or '', property_type=selected_type)) }}
+    {{ button('Apply filters', variant='secondary', size='sm') }}
+    {{ button('Export CSV', variant='quiet', size='sm', href=url_for('portal.dashboard_export', city_id=selected_city_id or '', property_type=selected_type)) }}
   </form>
 
-  {% if coverage.has_synthetic_data %}
-  {{ alert('Illustrative — not real market data: ' ~ coverage.synthetic_properties ~ ' synthetic records loaded.', 'warning') }}
-  {% endif %}
+  {% if coverage.has_synthetic_data %}{{ alert('Illustrative — not real market data: ' ~ coverage.synthetic_properties ~ ' synthetic records loaded.', 'warning') }}{% endif %}
 
-  {% if dash.scope != 'customer' %}
-  <section class="panel stack-sm" aria-label="Needs attention">
-    <h2>Needs attention</h2>
-    <div class="cluster">
-      <a href="{{ url_for('sales.offers_index') }}" class="badge badge-signal">{{ dash.kpis.open_offers }} offers waiting for reply</a>
-      <a href="{{ url_for('sales.payments_index') }}" class="badge badge-danger">Overdue installments: PKR {{ "{:,.0f}".format(dash.kpis.overdue_pkr) }}</a>
-      <a href="{{ url_for('inventory.list_inventory') }}" class="badge badge-ok">{{ dash.kpis.available_properties }} available properties</a>
-    </div>
-  </section>
-  {% endif %}
-
-  {{ kpi_strip([
-    {'label': 'Market listings', 'value': coverage.total_properties},
-    {'label': 'Active sales', 'value': dash.kpis.active_sales},
-    {'label': 'Collected (PKR)', 'value': "{:,.0f}".format(dash.kpis.collected_pkr)},
-    {'label': 'Pending / Overdue (PKR)', 'value': "{:,.0f}".format(dash.kpis.pending_pkr)},
-    {'label': 'Saved properties', 'value': saved_count},
-    {'label': 'Unread alerts', 'value': alerts_count}
-  ]) }}
-
-  <div id="dashboard-charts" class="grid-3" data-charts='{{ dash.charts | tojson }}'>
-    {% set chart_titles = [
-      ('sales_trend', 'Sales trend'),
-      ('sales_velocity', 'Sales velocity (avg days)'),
-      ('inventory_donut', 'Inventory status'),
-      ('remaining_by_city_type', 'Remaining by city and type'),
-      ('sales_by_type', 'Sales by property type'),
-      ('payments_aging', 'Payments aging'),
-      ('sales_funnel', 'Conversion funnel'),
-      ('offers_per_property', 'Offers per property'),
-      ('waiting_list_depth', 'Waiting-list depth'),
-      ('asking_vs_sold', 'Asking vs sold vs AI estimate'),
-      ('agent_performance', 'Agent performance'),
-      ('pending_work', 'Pending work queue')
-    ] %}
-    {% for key, title in chart_titles %}
-    <article class="panel stack-sm">
-      <div class="cluster" style="justify-content: space-between;">
-        <h3 style="font-size: var(--fs-2);">{{ title }}</h3>
-        <button type="button" class="btn btn-quiet btn-sm" data-table-toggle="tbl_{{ key }}">View as table</button>
-      </div>
-      <div style="height: 180px;"><canvas id="chart_{{ key }}" aria-label="{{ title }}"></canvas></div>
-      <div id="tbl_{{ key }}" class="table-wrap is-hidden">
-        <table class="data-table">
-          <thead><tr><th>Label</th><th class="num">Value</th></tr></thead>
-          <tbody>
-            {% set cdata = dash.charts[key] %}
-            {% for lbl in cdata.get('labels', []) %}
-            <tr>
-              <td>{{ lbl }}</td>
-              <td class="num">
-                {% if cdata.get('counts') %}{{ cdata['counts'][loop.index0] }}
-                {% elif cdata.get('amounts_pkr') %}{{ "{:,.0f}".format(cdata['amounts_pkr'][loop.index0]) }}
-                {% elif cdata.get('avg_days') %}{{ cdata['avg_days'][loop.index0] }}
-                {% elif cdata.get('sold_pkr') %}{{ "{:,.0f}".format(cdata['sold_pkr'][loop.index0]) }}
-                {% else %}—{% endif %}
-              </td>
-            </tr>
-            {% else %}
-            <tr><td colspan="2">No data for current filters.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+  <section class="dashboard-kpis" aria-label="Key performance indicators">
+    <article class="dashboard-kpi">
+      <div class="kpi-heading"><span class="kpi-icon kpi-icon-green">{{ icon('building') }}</span><span class="kpi-change">In scope</span></div>
+      <p class="kpi-label">Total properties</p><strong class="kpi-value">{{ dash.kpis.total_properties }}</strong><p class="kpi-footnote">{{ dash.kpis.available_properties }} currently available</p>
     </article>
-    {% endfor %}
-  </div>
+    <article class="dashboard-kpi">
+      <div class="kpi-heading"><span class="kpi-icon kpi-icon-blue">{{ icon('send') }}</span><a href="{{ url_for('sales.offers_index') }}" class="kpi-link">View offers</a></div>
+      <p class="kpi-label">Active offers</p><strong class="kpi-value">{{ dash.kpis.open_offers }}</strong><p class="kpi-footnote">Submitted, countered, or waitlisted</p>
+    </article>
+    <article class="dashboard-kpi">
+      <div class="kpi-heading"><span class="kpi-icon kpi-icon-amber">{{ icon('chart') }}</span><a href="{{ url_for('sales.offers_index') }}" class="kpi-link">Open offers</a></div>
+      <p class="kpi-label">Waiting list rank</p><strong class="kpi-value kpi-value-text">See your rank</strong><p class="kpi-footnote">Rank is shown beside each offer</p>
+    </article>
+    <article class="dashboard-kpi">
+      <div class="kpi-heading"><span class="kpi-icon kpi-icon-violet">{{ icon('card') }}</span><span class="kpi-change">PKR</span></div>
+      <p class="kpi-label">Portfolio value</p>
+      <strong class="kpi-value kpi-value-money">
+        {% if portfolio_value >= 10000000 %}{{ "{:.2f}".format(portfolio_value / 10000000) }} Crore
+        {% elif portfolio_value >= 100000 %}{{ "{:.2f}".format(portfolio_value / 100000) }} Lakh
+        {% else %}{{ "{:,.0f}".format(portfolio_value) }}{% endif %}
+      </strong>
+      <p class="kpi-footnote">Recorded sales value</p>
+    </article>
+  </section>
+
+  <section class="dashboard-main-grid">
+    <article class="dashboard-card sales-activity-card">
+      <div class="dashboard-card-heading"><div><h2>Sales activity</h2><p>Recorded completed sales over time</p></div>{{ icon('chart') }}</div>
+      {% if sales_data.labels %}
+        <div class="dashboard-chart-stage"><canvas id="chart_sales_trend" aria-label="Sales activity chart"></canvas></div>
+      {% else %}
+        <div class="activity-empty" role="status">
+          <div class="activity-empty-graph" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><i></i></div>
+          <strong>No sales activity yet</strong><p>Sales will appear here when they are recorded.</p><small class="illustrative-note">Illustrative — not real market data</small>
+        </div>
+      {% endif %}
+      <div class="activity-legend"><span><i class="legend-dot" aria-hidden="true"></i> Sales recorded</span><span>Scope: {{ dash.scope|title }}</span></div>
+    </article>
+
+    <article class="dashboard-card waiting-card">
+      <div class="dashboard-card-heading"><div><h2>Waiting list</h2><p>Active queue depth by property</p></div><a href="{{ url_for('sales.offers_index') }}" class="text-link">View offers</a></div>
+      {% if wait_data.labels %}
+      <ol class="waiting-list-items">
+        {% for label in wait_data.labels %}
+        <li><span class="waiting-rank">{{ loop.index }}</span><span class="waiting-property">{{ label }}</span><span class="waiting-count">{{ wait_data.counts[loop.index0] }} <small>offers</small></span></li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <div class="waiting-empty"><span class="waiting-empty-icon">{{ icon('send') }}</span><strong>No active waiting list entries</strong><p>Offer ranks will appear here when offers are submitted.</p><a href="{{ url_for('sales.offers_index') }}">Go to offers <span aria-hidden="true">&rarr;</span></a></div>
+      {% endif %}
+    </article>
+  </section>
+
+  <details class="dashboard-more-insights">
+    <summary>More dashboard analytics <span class="details-hint">View sales, inventory, payment, and activity charts</span></summary>
+    <div class="dashboard-analytics-grid">
+      {% set extra_charts = [
+        ('sales_velocity', 'Sales velocity'),
+        ('inventory_donut', 'Inventory status'),
+        ('remaining_by_city_type', 'Available properties by city and type'),
+        ('sales_by_type', 'Sales by property type'),
+        ('payments_aging', 'Payments aging'),
+        ('sales_funnel', 'Conversion funnel'),
+        ('offers_per_property', 'Offers per property'),
+        ('asking_vs_sold', 'Asking, sold, and AI estimate'),
+        ('agent_performance', 'Agent performance'),
+        ('pending_work', 'Pending work queue')
+      ] %}
+      {% for key, title in extra_charts %}{% set cdata = dash.charts[key] %}
+      <article class="dashboard-card analytics-card">
+        <div class="dashboard-card-heading"><div><h2>{{ title }}</h2><p>Current dashboard scope</p></div><button type="button" class="analytics-table-toggle" data-table-toggle="tbl_{{ key }}">View table</button></div>
+        <div class="dashboard-chart-stage"><canvas id="chart_{{ key }}" aria-label="{{ title }} chart"></canvas></div>
+        <div id="tbl_{{ key }}" class="table-wrap is-hidden analytics-table-wrap"><table class="data-table"><thead><tr><th>Label</th><th class="num">Value</th></tr></thead><tbody>
+          {% for label in cdata.get('labels', []) %}<tr><td>{{ label }}</td><td class="num">
+            {% if cdata.get('counts') %}{{ cdata['counts'][loop.index0] }}
+            {% elif cdata.get('amounts_pkr') %}PKR {{ "{:,.0f}".format(cdata['amounts_pkr'][loop.index0]) }}
+            {% elif cdata.get('avg_days') %}{{ cdata['avg_days'][loop.index0] }} days
+            {% elif cdata.get('asking_pkr') %}Asking PKR {{ "{:,.0f}".format(cdata['asking_pkr'][loop.index0]) }} · Sold PKR {{ "{:,.0f}".format(cdata['sold_pkr'][loop.index0]) }} · AI estimate PKR {{ "{:,.0f}".format(cdata['ai_estimate_pkr'][loop.index0]) }}
+            {% else %}—{% endif %}
+          </td></tr>{% else %}<tr><td colspan="2">No data for the current filters.</td></tr>{% endfor %}
+        </tbody></table></div>
+      </article>
+      {% endfor %}
+    </div>
+  </details>
 </div>
 {% endblock %}
 {% block scripts %}
