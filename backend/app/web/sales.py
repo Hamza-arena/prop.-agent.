@@ -60,11 +60,38 @@ def offers_index() -> str:
             .limit(50)
         ).all()
     )
+    prop_ids = list({o.property_id for o in offers})
+    props_by_id: dict[int, Property] = {}
+    if prop_ids:
+        for p in db.scalars(select(Property).where(Property.id.in_(prop_ids))).all():
+            props_by_id[p.id] = p
+
+    trend_map: dict[str, int] = {}
+    type_map: dict[str, int] = {}
+    rank_labels: list[str] = []
+    rank_values: list[int] = []
+    for o in reversed(offers):
+        ym = o.created_at.strftime("%Y-%m")
+        trend_map[ym] = trend_map.get(ym, 0) + 1
+        p = props_by_id.get(o.property_id)
+        ptype = (p.property_type if p else "other").title()
+        type_map[ptype] = type_map.get(ptype, 0) + 1
+        if o.id in wait_positions:
+            rank_labels.append(f"Offer #{o.id}")
+            rank_values.append(wait_positions[o.id]["position"])
+
+    offers_charts = {
+        "trend": {"labels": sorted(trend_map.keys()), "counts": [trend_map[k] for k in sorted(trend_map.keys())]},
+        "rank": {"labels": rank_labels, "ranks": rank_values},
+        "types": {"labels": sorted(type_map.keys()), "counts": [type_map[k] for k in sorted(type_map.keys())]},
+    }
     return render_template(
         "sales/offers.html",
         offers=offers,
+        props_by_id=props_by_id,
         wait_positions=wait_positions,
         available_props=available_props,
+        offers_charts=offers_charts,
         can_respond=has_permission(db, current_user, "offers.respond"),
     )
 
