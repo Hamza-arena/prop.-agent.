@@ -6,7 +6,7 @@ import pickle
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -65,6 +65,8 @@ def find_comparables(
             Property.is_canonical.is_(True),
             Property.is_outlier.is_(False),
         )
+        .order_by(func.abs(Property.area_sqft - area_sqft).asc())
+        .limit(300)
     ).all()
 
     scored: list[tuple[float, Property, Location | None]] = []

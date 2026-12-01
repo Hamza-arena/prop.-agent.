@@ -10,9 +10,9 @@
   <script src="https://unpkg.com/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
 </head>
 <body>
-  {% set page_label = {'portal.dashboard': 'Dashboard', 'sales.offers_index': 'Offers', 'inventory.list_inventory': 'Properties', 'crm.list_customers': 'Customers', 'sales.sales_index': 'Sales', 'sales.payments_index': 'Payments'}.get(request.endpoint, 'Workspace') %}
+  {% set page_label = {'portal.dashboard': 'Dashboard', 'portal.assistant': 'AI Assistant', 'portal.agents_overview': 'AI Agents', 'portal.reports_index': 'Reports', 'portal.discover': 'Smart Search', 'portal.documents': 'Documents', 'sales.offers_index': 'Offers', 'inventory.list_inventory': 'Properties', 'crm.list_customers': 'Customers', 'sales.sales_index': 'Sales', 'sales.payments_index': 'Payments'}.get(request.endpoint, 'Workspace') %}
   <div class="console-shell">
-    <aside id="console-rail" class="console-rail" aria-label="Workspace navigation">
+    <aside id="console-rail" class="console-rail console-rail-emerald" aria-label="Workspace navigation">
       <a href="{{ url_for('index') }}" class="brand-lockup console-brand"><span class="brand-mark" aria-hidden="true">P</span><span>PropAgent <small>AI</small></span></a>
       <nav class="console-navigation" aria-label="Workspace">
         <p class="console-rail-group-label">Your property workspace</p>
@@ -22,7 +22,12 @@
         {% if 'customers.view_own' in effective_permissions %}<a href="{{ url_for('crm.list_customers') }}" class="console-rail-link{% if request.endpoint == 'crm.list_customers' %} is-active{% endif %}">{{ icon('users') }} Customers</a>{% endif %}
 
         <p class="console-rail-group-label console-rail-spaced">Intelligence</p>
-        <a href="{{ url_for('portal.discover') }}" class="console-rail-link{% if request.endpoint == 'portal.discover' %} is-active{% endif %}">{{ icon('compass') }} Discover</a>
+        <a href="{{ url_for('portal.discover') }}" class="console-rail-link{% if request.endpoint == 'portal.discover' %} is-active{% endif %}">{{ icon('compass') }} Smart Search</a>
+        <a href="{{ url_for('portal.agents_overview') }}" class="console-rail-link{% if request.endpoint == 'portal.agents_overview' %} is-active{% endif %}">{{ icon('chart') }} AI Agents</a>
+        <a href="{{ url_for('portal.simulator') }}" class="console-rail-link{% if request.endpoint == 'portal.simulator' %} is-active{% endif %}">{{ icon('card') }} ROI Simulator</a>
+        <a href="{{ url_for('portal.compare') }}" class="console-rail-link{% if request.endpoint == 'portal.compare' %} is-active{% endif %}">{{ icon('building') }} Compare</a>
+        <a href="{{ url_for('portal.reports_index') }}" class="console-rail-link{% if request.endpoint == 'portal.reports_index' %} is-active{% endif %}">{{ icon('file') }} Reports</a>
+        {% if 'ai.research' in effective_permissions %}<a href="{{ url_for('portal.assistant') }}" class="console-rail-link{% if request.endpoint == 'portal.assistant' %} is-active{% endif %}">{{ icon('search') }} AI Assistant</a>{% endif %}
         <a href="{{ url_for('portal.documents') }}" class="console-rail-link{% if request.endpoint == 'portal.documents' %} is-active{% endif %}">{{ icon('file') }} Documents</a>
 
         {% if 'sales.view_own' in effective_permissions or 'payments.view_own' in effective_permissions %}
@@ -34,7 +39,6 @@
         {% if 'admin.users.view' in effective_permissions or 'admin.permissions.grant' in effective_permissions or 'admin.cities.manage' in effective_permissions or 'admin.settings.manage' in effective_permissions or 'admin.data.import' in effective_permissions or 'admin.review_queue.resolve' in effective_permissions or 'admin.models.view' in effective_permissions or 'admin.audit.view' in effective_permissions or current_role_name == 'co_admin' %}
         <p class="console-rail-group-label console-rail-spaced">Administration</p>
         {% if 'admin.users.view' in effective_permissions %}<a href="{{ url_for('admin_access.list_users') }}" class="console-rail-link">{{ icon('users') }} Users</a>{% elif current_role_name == 'co_admin' %}<span class="console-rail-link is-locked" title="Access locked, ask your administrator">{{ icon('lock') }} Users locked</span>{% endif %}
-        {% if 'admin.permissions.grant' in effective_permissions %}<a href="{{ url_for('admin_access.roles_matrix') }}" class="console-rail-link">{{ icon('lock') }} Roles &amp; access</a>{% endif %}
         {% if 'admin.cities.manage' in effective_permissions %}<a href="{{ url_for('admin_cities.list_cities') }}" class="console-rail-link">{{ icon('pin') }} Cities</a>{% endif %}
         {% if 'admin.data.import' in effective_permissions %}<a href="{{ url_for('admin_data.ingestion') }}" class="console-rail-link">{{ icon('file') }} Ingestion</a>{% endif %}
         {% if 'admin.review_queue.resolve' in effective_permissions %}<a href="{{ url_for('admin_data.review_queue') }}" class="console-rail-link">{{ icon('check') }} Review queue</a>{% endif %}
@@ -85,6 +89,7 @@
     </div>
   </div>
   {% include "includes/slide_over.html" %}
+  {% include "includes/floating_chat.html" %}
   <script src="{{ url_for('static', filename='js/slide-over.js') }}"></script>
   <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
   {% block scripts %}{% endblock %}

@@ -134,8 +134,88 @@ def test_dashboard_aggregates_role_scoping_and_csv_export() -> None:
         r_html = client.get("/dashboard")
         assert r_html.status_code == 200
         assert b"chart_sales_trend" in r_html.data
+        assert b"AI Research Assistant" in r_html.data
+        assert b"Real Estate Intelligence" in r_html.data
+        assert b"System Architecture" in r_html.data
+        assert b"floating-chat-panel" in r_html.data
+        assert b"/dashboard/assistant" in r_html.data
+        assert client.get("/agents").status_code == 200
+        assert client.get("/reports").status_code == 200
+
+        r_ai = client.post(
+            "/dashboard/assistant",
+            data={"query": "House in DHA under 4 crore"},
+            headers={"HX-Request": "true"},
+        )
+        assert r_ai.status_code == 200
+        assert b"House 1" in r_ai.data or b"Intent:" in r_ai.data
+
+        r_ai_short = client.post(
+            "/dashboard/assistant",
+            data={"query": "a"},
+            headers={"HX-Request": "true"},
+        )
+        assert r_ai_short.status_code == 200
+        assert b"at least 2 characters" in r_ai_short.data
+
         r_csv = client.get("/dashboard/export")
         assert r_csv.status_code == 200
         assert b"total_revenue_pkr" in r_csv.data
+    finally:
+        fa.get_session_factory = orig_factory
+
+
+def test_docker_mode_missing_locations_file_does_not_500() -> None:
+    from pathlib import Path
+    from unittest.mock import patch
+
+    from app.retrieval.query_parser import parse_nl_query_deterministic
+
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False)
+
+    import app.flask_app as fa
+
+    orig_factory = fa.get_session_factory
+    fa.get_session_factory = lambda _url=None: factory  # type: ignore[assignment]
+
+    with factory() as db:
+        seed_roles_and_permissions(db)
+        roles = {r.name: r for r in db.scalars(select(Role)).all()}
+        user = User(
+            email="user@docker.test",
+            full_name="Docker User",
+            hashed_password=hash_password("StrongPass123!"),
+            role_id=roles["super_admin"].id,
+            is_active=True,
+            status="active",
+        )
+        db.add(user)
+        db.commit()
+
+    try:
+        app = create_flask_app(
+            Settings(app_env="test", secret_key="test-secret-key-at-least-32-chars-long", database_url="sqlite:///:memory:")
+        )
+        app.config["WTF_CSRF_ENABLED"] = False
+        client = app.test_client()
+        client.post("/login", data={"email": "user@docker.test", "password": "StrongPass123!"})
+
+        missing = Path("/nonexistent/lahore_locations.json")
+        with (
+            patch("app.geo.resolver.default_locations_path", return_value=missing),
+            patch("app.retrieval.query_parser.default_locations_path", return_value=missing),
+        ):
+            parsed = parse_nl_query_deterministic("10 marla house under 2 crore")
+            assert parsed.property_type == "house"
+            assert client.get("/discover").status_code == 200
+            r_ai = client.post(
+                "/dashboard/assistant",
+                data={"query": "10 marla house under 2 crore"},
+                headers={"HX-Request": "true"},
+            )
+            assert r_ai.status_code == 200
+            assert b"Intent:" in r_ai.data
     finally:
         fa.get_session_factory = orig_factory

@@ -2,7 +2,7 @@
 
 import time
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -45,14 +45,15 @@ class ValuationAgent:
                 select(CitySetting).where(CitySetting.city_id == target_city_id)
             )
             min_comps = city_setting.min_comps_for_valuation if city_setting else 5
-            city_sale_count = len(
-                db.scalars(
-                    select(Property.id).where(
+            city_sale_count = int(
+                db.scalar(
+                    select(func.count(Property.id)).where(
                         Property.city_id == target_city_id,
                         Property.purpose == "sale",
                         Property.is_canonical.is_(True),
                     )
-                ).all()
+                )
+                or 0
             )
             if city_sale_count < min_comps:
                 return AgentResult[ValuationAgentOutput](

@@ -140,6 +140,7 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
                     ).all()
                 )
             except Exception:
+                g.db.rollback()
                 active_cities = []
         if getattr(current_user, "is_authenticated", False) and hasattr(g, "db"):
             perms = get_effective_permissions(g.db, current_user)
@@ -211,7 +212,9 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
     ):
 
         def _make_handler(c: int, t: str) -> Any:
-            def _handler(_err: Any) -> tuple[str, int]:
+            def _handler(err: Any) -> tuple[str, int]:
+                if c >= 500:
+                    app.logger.exception("Unhandled %s error on %s: %s", c, request.path, err)
                 return render_template("errors/error.html", code=c, title=t), c
 
             return _handler

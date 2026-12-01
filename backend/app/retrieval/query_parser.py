@@ -3,7 +3,7 @@
 import re
 
 from app.data_pipeline.normalizers import normalize_area_sqft, parse_pkr_amount
-from app.geo.resolver import LocationResolver
+from app.geo.resolver import LocationResolver, default_locations_path
 from app.schemas.agents import SearchFilters
 
 _URDU_REPLACEMENTS: tuple[tuple[str, str], ...] = (
@@ -63,7 +63,12 @@ def parse_nl_query_deterministic(
     resolver: LocationResolver | None = None,
 ) -> SearchFilters:
     """Parse English, Urdu, or Roman Urdu real-estate search query deterministically."""
-    loc_resolver = resolver or LocationResolver.from_json()
+    if resolver is not None:
+        loc_resolver = resolver
+    elif default_locations_path().is_file():
+        loc_resolver = LocationResolver.from_json()
+    else:
+        loc_resolver = LocationResolver([])
     normalized = _preprocess_urdu_and_roman(query)
     lower = normalized.lower()
 

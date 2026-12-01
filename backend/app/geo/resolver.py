@@ -128,7 +128,13 @@ class LocationResolver:
             stmt = stmt.where(City.status == "active", Area.is_active.is_(True))
         area_rows = db.execute(stmt).all()
         if not area_rows:
-            return cls.from_json(review_threshold=review_threshold)
+            fallback_path = default_locations_path()
+            if fallback_path.is_file():
+                return cls.from_json(fallback_path, review_threshold=review_threshold)
+            # Production may start with no configured cities and the Docker image
+            # intentionally has no synthetic location file. Search can still run
+            # without location aliases until an administrator configures geography.
+            return cls([], review_threshold=review_threshold)
 
         unit_defs = {
             u.area_id: u.marla_sqft

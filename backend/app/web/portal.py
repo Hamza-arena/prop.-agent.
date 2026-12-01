@@ -11,6 +11,7 @@ from flask import (
     current_app,
     flash,
     g,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -115,6 +116,12 @@ def dashboard() -> str:
             )
             if position is not None:
                 recent_offer_positions[offer.id] = position
+    can_use_assistant = has_permission(g.db, current_user, "ai.research")
+    assistant_history = (
+        list(g.db.scalars(select(ResearchSession).order_by(ResearchSession.id.desc()).limit(5)).all())
+        if can_use_assistant
+        else []
+    )
     return render_template(
         "portal/dashboard.html",
         coverage=cov,
@@ -130,6 +137,47 @@ def dashboard() -> str:
         wait_positions=recent_offer_positions,
         can_respond=has_permission(g.db, current_user, "offers.respond"),
         can_view_offers=can_view_offers,
+        can_use_assistant=can_use_assistant,
+        assistant_history=assistant_history,
+    )
+
+
+@portal_bp.post("/dashboard/assistant")
+@require_permission("ai.research")
+def dashboard_assistant() -> str:
+    query = request.form.get("query", "").strip()
+    research_res = None
+    error_msg: str | None = None
+    if len(query) < 2:
+        error_msg = "Please enter at least 2 characters to ask the AI Assistant."
+    else:
+        try:
+            research_res = PropAgentOrchestrator(g.db).run(
+                ResearchRequest(query=query),
+                trace_id=getattr(g, "trace_id", ""),
+            )
+        except Exception as exc:
+            g.db.rollback()
+            current_app.logger.exception("Dashboard AI Assistant failed: %s", exc)
+            error_msg = "AI Assistant could not complete this request right now. Please try again."
+
+    history = list(
+        g.db.scalars(select(ResearchSession).order_by(ResearchSession.id.desc()).limit(5)).all()
+    )
+    if request.headers.get("HX-Request") == "true":
+        return render_template(
+            "portal/_assistant_result.html",
+            query=query,
+            res=research_res,
+            error=error_msg,
+            history=history,
+        )
+    return render_template(
+        "portal/assistant.html",
+        query=query,
+        res=research_res,
+        error=error_msg,
+        history=history,
     )
 
 
@@ -148,11 +196,15 @@ def dashboard_export() -> Response:
 
 
 @portal_bp.get("/discover")
+@portal_bp.get("/search")
 @require_permission("properties.view_public")
 def discover() -> str:
+    from app.db.models.geo import City
+
     query = request.args.get("q", "").strip()
+    city_name = request.args.get("city", "").strip()
     purpose = request.args.get("purpose", "sale")
-    if purpose not in {"sale", "rent"}:
+    if purpose not in {"sale", "rent", ""}:
         purpose = "sale"
     ptype = request.args.get("property_type", "").strip() or None
     if ptype not in {"house", "plot", "apartment", None}:
@@ -165,9 +217,10 @@ def discover() -> str:
     offset = (page - 1) * limit
 
     filters = SearchFilters(
-        purpose=purpose,  # type: ignore[arg-type]
+        purpose=purpose or None,  # type: ignore[arg-type]
         property_type=ptype,  # type: ignore[arg-type]
         max_price_pkr=max_price_pkr,
+        location_text=city_name or None,
     )
     res = SearchAgent().run(
         g.db,
@@ -178,10 +231,13 @@ def discover() -> str:
         sort_by=sort_by,
         trace_id=getattr(g, "trace_id", ""),
     )
+    cities = list(g.db.scalars(select(City).where(City.status == "active").order_by(City.name.asc())).all())
     return render_template(
         "portal/discover.html",
         agent_result=res,
         query=query,
+        city=city_name,
+        cities=cities,
         purpose=purpose,
         property_type=ptype or "",
         max_crore=max_crore_raw,
@@ -329,14 +385,22 @@ def simulator() -> str:
 @require_permission("ai.research")
 def assistant() -> str:
     research_res = None
+    error_msg: str | None = None
     query = ""
     if request.method == "POST":
         query = request.form.get("query", "").strip()
         if len(query) >= 2:
-            research_res = PropAgentOrchestrator(g.db).run(
-                ResearchRequest(query=query),
-                trace_id=getattr(g, "trace_id", ""),
-            )
+            try:
+                research_res = PropAgentOrchestrator(g.db).run(
+                    ResearchRequest(query=query),
+                    trace_id=getattr(g, "trace_id", ""),
+                )
+            except Exception as exc:
+                g.db.rollback()
+                current_app.logger.exception("Assistant research failed: %s", exc)
+                error_msg = "AI Assistant could not complete this request right now. Please try again."
+        else:
+            error_msg = "Please enter at least 2 characters to ask the AI Assistant."
     history = g.db.scalars(
         select(ResearchSession).order_by(ResearchSession.id.desc()).limit(10)
     ).all()
@@ -344,6 +408,7 @@ def assistant() -> str:
         "portal/assistant.html",
         query=query,
         res=research_res,
+        error=error_msg,
         history=history,
     )
 
@@ -606,3 +671,72 @@ def delete_my_account() -> WerkzeugResponse:
     logout_user()
     flash("Your account and owned data have been deleted.", "info")
     return redirect(url_for("auth.login"))
+
+
+@portal_bp.get("/agents")
+@require_permission("ai.research")
+def agents_overview() -> str:
+    recent_sessions = list(
+        g.db.scalars(select(ResearchSession).order_by(ResearchSession.id.desc()).limit(10)).all()
+    )
+    return render_template("portal/agents.html", recent_sessions=recent_sessions)
+
+
+@portal_bp.get("/reports")
+@require_permission("analytics.reports_own")
+def reports_index() -> str:
+    stmt = select(Report).order_by(Report.id.desc()).limit(50)
+    if not has_permission(g.db, current_user, "analytics.reports_all"):
+        stmt = stmt.where(Report.owner_user_id == current_user.id)
+    reports = list(g.db.scalars(stmt).all())
+    return render_template("portal/reports.html", reports=reports)
+
+
+@portal_bp.get("/api/v1/ai/search")
+@require_permission("properties.view_public")
+def api_ai_search() -> Response:
+    q = request.args.get("q", "").strip()
+    purpose = request.args.get("purpose", "sale")
+    ptype = request.args.get("property_type", "").strip() or None
+    city = request.args.get("city", "").strip() or None
+    limit = min(50, max(1, request.args.get("limit", 12, type=int) or 12))
+    res = SearchAgent().run(
+        g.db,
+        query=q,
+        explicit_filters=SearchFilters(
+            purpose=purpose if purpose in {"sale", "rent"} else None,  # type: ignore[arg-type]
+            property_type=ptype if ptype in {"house", "plot", "apartment"} else None,  # type: ignore[arg-type]
+            location_text=city,
+        ),
+        limit=limit,
+        trace_id=getattr(g, "trace_id", ""),
+    )
+    return jsonify(res.model_dump(mode="json"))
+
+
+@portal_bp.get("/api/v1/ai/valuation/<int:property_id>")
+@require_permission("ai.valuation")
+def api_ai_valuation(property_id: int) -> tuple[Response, int] | Response:
+    prop = g.db.get(Property, property_id)
+    if prop is None:
+        return jsonify({"error": "Property not found"}), 404
+    res = ValuationAgent().run(
+        g.db,
+        request=ValuationRequest(property_id=prop.id),
+        trace_id=getattr(g, "trace_id", ""),
+    )
+    return jsonify(res.model_dump(mode="json"))
+
+
+@portal_bp.post("/api/v1/ai/research")
+@require_permission("ai.research")
+def api_ai_research() -> tuple[Response, int] | Response:
+    payload = request.get_json(silent=True) or {}
+    query = str(payload.get("query") or request.form.get("query") or "").strip()
+    if len(query) < 2:
+        return jsonify({"error": "Query must be at least 2 characters"}), 400
+    res = PropAgentOrchestrator(g.db).run(
+        ResearchRequest(query=query),
+        trace_id=getattr(g, "trace_id", ""),
+    )
+    return jsonify(res.model_dump(mode="json"))

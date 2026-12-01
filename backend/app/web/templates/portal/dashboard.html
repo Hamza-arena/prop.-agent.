@@ -4,15 +4,52 @@
 {% block content %}
 {% set sales_data = dash.charts.sales_trend %}
 <div id="dashboard-charts" class="dashboard-page stack-lg" data-charts='{{ dash.charts | tojson }}'>
-  <section class="dashboard-heading">
-    <div>
-      <p class="dashboard-eyebrow">{{ current_city }} workspace <span class="dashboard-dot" aria-hidden="true"></span> {{ dash.scope|title }} view</p>
-      <h1>Dashboard</h1>
-      <p>Review your property inventory, sales activity, and offers.</p>
+  <section class="poster-hero" aria-label="PropAgent AI overview">
+    <div class="poster-hero-copy">
+      <p class="poster-hero-eyebrow">{{ current_city }} workspace · {{ dash.scope|title }} view · Smarter Decisions for a Stronger Pakistan</p>
+      <h2>AI-Powered <span>Real Estate Intelligence</span></h2>
+      <p>Multi-Agent System for Property Search, Valuation Estimates, Investment Analysis &amp; Risk Checks across Pakistan.</p>
+      <div class="poster-hero-actions">
+        <a href="{{ url_for('portal.discover') }}" class="btn btn-gold">{{ icon('compass') }} Explore Properties</a>
+        {% if 'offers.create' in effective_permissions %}<button type="button" class="btn btn-secondary" hx-get="{{ url_for('sales.offers_create_form') }}" hx-target="#slide-over-content" data-slide-over-open>{{ icon('send') }} New Offer</button>{% endif %}
+      </div>
     </div>
-    <div class="dashboard-heading-actions">
-      {{ button('Explore properties', variant='secondary', href=url_for('portal.discover')) }}
-      {% if 'offers.create' in effective_permissions %}<button type="button" class="btn btn-primary" hx-get="{{ url_for('sales.offers_create_form') }}" hx-target="#slide-over-content" data-slide-over-open>{{ icon('send') }} Quick Offer</button>{% endif %}
+  </section>
+
+  <section class="stack-sm" aria-labelledby="arch-heading">
+    <div class="dashboard-card-heading">
+      <div>
+        <h2 id="arch-heading">System Architecture</h2>
+        <p>Five coordinated agents powering search, valuation, yield, risk, and ranking</p>
+      </div>
+      <a href="{{ url_for('portal.agents_overview') }}" class="text-link">View AI Agents</a>
+    </div>
+    <div class="agents-architecture-grid">
+      <a href="{{ url_for('portal.agents_overview') }}" class="agent-arch-card">
+        <span class="agent-arch-icon">{{ icon('search') }}</span>
+        <strong>Search Agent</strong>
+        <span>English, Urdu &amp; Roman Urdu hybrid retrieval</span>
+      </a>
+      <a href="{{ url_for('portal.agents_overview') }}" class="agent-arch-card">
+        <span class="agent-arch-icon">{{ icon('chart') }}</span>
+        <strong>Valuation Agent</strong>
+        <span>Estimated price range with comparables</span>
+      </a>
+      <a href="{{ url_for('portal.agents_overview') }}" class="agent-arch-card">
+        <span class="agent-arch-icon">{{ icon('card') }}</span>
+        <strong>Investment Agent</strong>
+        <span>Assumption-based ROI &amp; rental yield</span>
+      </a>
+      <a href="{{ url_for('portal.agents_overview') }}" class="agent-arch-card">
+        <span class="agent-arch-icon">{{ icon('warn') }}</span>
+        <strong>Risk Agent</strong>
+        <span>Anomaly &amp; red-flag screening</span>
+      </a>
+      <a href="{{ url_for('portal.agents_overview') }}" class="agent-arch-card">
+        <span class="agent-arch-icon">{{ icon('check') }}</span>
+        <strong>Recommendation</strong>
+        <span>Evidence-ranked property shortlist</span>
+      </a>
     </div>
   </section>
 
@@ -41,8 +78,8 @@
 
   <section class="dashboard-kpis" aria-label="Key performance indicators">
     <article class="dashboard-kpi">
-      <div class="kpi-heading"><span class="kpi-icon kpi-icon-green">{{ icon('building') }}</span><span class="kpi-change">In scope</span></div>
-      <p class="kpi-label">Market listings</p><strong class="kpi-value">{{ dash.kpis.total_properties }}</strong><p class="kpi-footnote">{{ dash.kpis.available_properties }} currently available</p>
+      <div class="kpi-heading"><span class="kpi-icon kpi-icon-green">{{ icon('building') }}</span><span class="kpi-change">{{ dash.kpis.for_sale_count }} Sale · {{ dash.kpis.for_rent_count }} Rent</span></div>
+      <p class="kpi-label">Total properties</p><strong class="kpi-value">{{ "{:,}".format(dash.kpis.total_properties) }}</strong><p class="kpi-footnote">{{ "{:,}".format(dash.kpis.available_properties) }} currently available</p>
     </article>
     <article class="dashboard-kpi">
       <div class="kpi-heading"><span class="kpi-icon kpi-icon-blue">{{ icon('send') }}</span>{% if 'offers.view_own' in effective_permissions %}<a href="{{ url_for('sales.offers_index') }}" class="kpi-link">View offers</a>{% endif %}</div>
@@ -50,7 +87,13 @@
     </article>
     <article class="dashboard-kpi">
       <div class="kpi-heading"><span class="kpi-icon kpi-icon-amber">{{ icon('check') }}</span>{% if 'sales.view_own' in effective_permissions %}<a href="{{ url_for('sales.sales_index') }}" class="kpi-link">View sales</a>{% endif %}</div>
-      <p class="kpi-label">Active sales</p><strong class="kpi-value">{{ dash.kpis.active_sales }}</strong><p class="kpi-footnote">Recorded active transactions</p>
+      <p class="kpi-label">Average listing price</p>
+      <strong class="kpi-value kpi-value-money">
+        {% if dash.kpis.avg_price_pkr >= 10000000 %}{{ "{:.2f}".format(dash.kpis.avg_price_pkr / 10000000) }} Crore
+        {% elif dash.kpis.avg_price_pkr >= 100000 %}{{ "{:.2f}".format(dash.kpis.avg_price_pkr / 100000) }} Lakh
+        {% else %}{{ "{:,.0f}".format(dash.kpis.avg_price_pkr) }}{% endif %}
+      </strong>
+      <p class="kpi-footnote">{{ dash.kpis.active_sales }} active sales recorded</p>
     </article>
     <article class="dashboard-kpi">
       <div class="kpi-heading"><span class="kpi-icon kpi-icon-violet">{{ icon('card') }}</span><span class="kpi-change">PKR</span></div>
@@ -63,6 +106,51 @@
       <p class="kpi-footnote">Payments recorded against sales</p>
     </article>
   </section>
+
+  {% if can_use_assistant %}
+  <section class="dashboard-card assistant-card" aria-labelledby="dashboard-assistant-title">
+    <div class="dashboard-card-heading">
+      <div>
+        <h2 id="dashboard-assistant-title">AI Research Assistant</h2>
+        <p>Ask in English, Urdu, or Roman Urdu for property search, valuation estimates, yield, and risk checks.</p>
+      </div>
+      <a href="{{ url_for('portal.assistant') }}" class="text-link">Full view</a>
+    </div>
+    <form
+      method="post"
+      action="{{ url_for('portal.dashboard_assistant') }}"
+      hx-post="{{ url_for('portal.dashboard_assistant') }}"
+      hx-target="#dashboard-assistant-result"
+      hx-swap="innerHTML"
+      hx-indicator="#dashboard-assistant-spinner"
+      class="assistant-form"
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <label class="sr-only" for="dashboard-assistant-query">Ask AI Assistant</label>
+      <input
+        id="dashboard-assistant-query"
+        type="text"
+        name="query"
+        class="field-input"
+        placeholder="e.g. DHA Lahore mein 2 crore ke andar 10 marla ghar, ya fair value check karein..."
+        required
+      />
+      <button type="submit" class="btn btn-primary">{{ icon('compass') }} Ask AI</button>
+      <span id="dashboard-assistant-spinner" class="htmx-indicator field-help">Analyzing...</span>
+    </form>
+    <div class="assistant-prompts" aria-label="Sample prompts">
+      <button type="button" class="assistant-prompt-chip" data-assistant-prompt="10 marla house in Lahore under 2 crore">10 marla house under 2 crore</button>
+      <button type="button" class="assistant-prompt-chip" data-assistant-prompt="Estimate fair value and check risk for available houses">Fair value &amp; risk check</button>
+      <button type="button" class="assistant-prompt-chip" data-assistant-prompt="Best rental yield investment properties">Rental yield analysis</button>
+    </div>
+    <div id="dashboard-assistant-result" aria-live="polite">
+      {% set history = assistant_history %}
+      {% set res = none %}
+      {% set error = none %}
+      {% include "portal/_assistant_result.html" %}
+    </div>
+  </section>
+  {% endif %}
 
   <section class="dashboard-main-grid">
     <article class="dashboard-card sales-activity-card">

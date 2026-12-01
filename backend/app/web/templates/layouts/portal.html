@@ -10,9 +10,9 @@
   <script src="https://unpkg.com/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
 </head>
 <body>
-  {% set page_label = {'portal.dashboard': 'Dashboard', 'sales.offers_index': 'Offers', 'portal.discover': 'Discover', 'portal.compare': 'Compare', 'portal.assistant': 'AI assistant', 'portal.documents': 'Documents', 'auth.profile': 'Account'}.get(request.endpoint, 'Workspace') %}
+  {% set page_label = {'portal.dashboard': 'Dashboard', 'sales.offers_index': 'Offers', 'portal.discover': 'Smart Search', 'portal.agents_overview': 'AI Agents', 'portal.reports_index': 'Reports', 'portal.compare': 'Compare', 'portal.assistant': 'AI assistant', 'portal.documents': 'Documents', 'auth.profile': 'Account'}.get(request.endpoint, 'Workspace') %}
   <div class="console-shell">
-    <aside id="console-rail" class="console-rail" aria-label="Workspace navigation">
+    <aside id="console-rail" class="console-rail console-rail-emerald" aria-label="Workspace navigation">
       <a href="{{ url_for('index') }}" class="brand-lockup console-brand"><span class="brand-mark" aria-hidden="true">P</span><span>PropAgent <small>AI</small></span></a>
       <nav class="console-navigation" aria-label="Workspace">
         {% if current_user.is_authenticated %}
@@ -22,7 +22,9 @@
         {% if 'offers.view_own' in effective_permissions %}<a href="{{ url_for('sales.offers_index') }}" class="console-rail-link{% if request.endpoint == 'sales.offers_index' %} is-active{% endif %}">{{ icon('send') }} Offers</a>{% endif %}
 
         <p class="console-rail-group-label console-rail-spaced">Research</p>
-        <a href="{{ url_for('portal.discover') }}" class="console-rail-link">{{ icon('compass') }} Discover</a>
+        <a href="{{ url_for('portal.discover') }}" class="console-rail-link">{{ icon('compass') }} Smart Search</a>
+        <a href="{{ url_for('portal.agents_overview') }}" class="console-rail-link{% if request.endpoint == 'portal.agents_overview' %} is-active{% endif %}">{{ icon('chart') }} AI Agents</a>
+        <a href="{{ url_for('portal.reports_index') }}" class="console-rail-link{% if request.endpoint == 'portal.reports_index' %} is-active{% endif %}">{{ icon('file') }} Reports</a>
         <a href="{{ url_for('portal.compare') }}" class="console-rail-link{% if request.endpoint == 'portal.compare' %} is-active{% endif %}">{{ icon('chart') }} Compare</a>
         <a href="{{ url_for('portal.assistant') }}" class="console-rail-link{% if request.endpoint == 'portal.assistant' %} is-active{% endif %}">{{ icon('compass') }} AI assistant</a>
         <a href="{{ url_for('portal.documents') }}" class="console-rail-link{% if request.endpoint == 'portal.documents' %} is-active{% endif %}">{{ icon('file') }} Documents</a>
@@ -81,6 +83,7 @@
     </div>
   </div>
   {% include "includes/slide_over.html" %}
+  {% include "includes/floating_chat.html" %}
   <script src="{{ url_for('static', filename='js/slide-over.js') }}"></script>
   <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
   {% block scripts %}{% endblock %}

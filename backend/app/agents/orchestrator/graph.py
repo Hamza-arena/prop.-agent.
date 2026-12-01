@@ -420,6 +420,50 @@ class PropAgentOrchestrator:
                     allowed_nums.add(num)
 
             summary = " ".join(parts) if parts else "Insufficient evidence to answer this query."
+            try:
+                import asyncio
+
+                from app.llm.base import LLMMessage
+                from app.llm.factory import get_llm_client
+
+                llm = get_llm_client()
+                if llm.is_available() and parts:
+                    prompt = (
+                        f"User query: {state['query']}\n"
+                        f"Verified agent findings: {summary}\n"
+                        "Rewrite this into a concise, helpful real-estate research summary using ONLY the exact numbers above. "
+                        "Never claim guaranteed returns or legal verification."
+                    )
+                    try:
+                        loop = asyncio.get_running_loop()
+                    except RuntimeError:
+                        loop = None
+                    if loop is None:
+                        llm_resp = asyncio.run(
+                            llm.generate(
+                                [
+                                    LLMMessage(
+                                        role="system",
+                                        content="You are PropAgent AI, a Pakistan real-estate research assistant. Only state verified numbers.",
+                                    ),
+                                    LLMMessage(role="user", content=prompt),
+                                ],
+                                temperature=0.2,
+                                max_tokens=300,
+                            )
+                        )
+                        if not llm_resp.is_fallback and llm_resp.content.strip():
+                            llm_ver = verify_response(
+                                summary=llm_resp.content.strip(),
+                                allowed_numbers=allowed_nums,
+                                evidence_ids=state.get("evidence_ids", []),
+                                requires_evidence=bool(search_items or valuations or recs),
+                            )
+                            if llm_ver.passed:
+                                summary = llm_ver.sanitized_summary
+            except Exception:
+                pass
+
             ver = verify_response(
                 summary=summary,
                 allowed_numbers=allowed_nums,

@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -117,6 +117,15 @@ def hybrid_search(
         stmt = stmt.where(Property.area_sqft <= filters.max_area_sqft)
     if filters.min_bedrooms is not None:
         stmt = stmt.where(Property.bedrooms >= filters.min_bedrooms)
+    if filters.location_text and not filters.canonical_code:
+        pat = f"%{filters.location_text.strip()}%"
+        stmt = stmt.where(
+            or_(
+                Property.raw_location_text.ilike(pat),
+                Location.society.ilike(pat),
+                Location.city.ilike(pat),
+            )
+        )
     if inactive_city_ids:
         stmt = stmt.where((Property.city_id.is_(None)) | (Property.city_id.notin_(inactive_city_ids)))
 

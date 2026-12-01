@@ -107,14 +107,13 @@ class RiskAgent:
             )
 
         # 5. Isolation Forest anomaly detection across peers of same (property_type, purpose)
-        peers = list(
-            db.scalars(
-                select(Property).where(
-                    Property.property_type == prop.property_type,
-                    Property.purpose == prop.purpose,
-                )
-            ).all()
+        peer_stmt = select(Property).where(
+            Property.property_type == prop.property_type,
+            Property.purpose == prop.purpose,
         )
+        if prop.city_id is not None:
+            peer_stmt = peer_stmt.where(Property.city_id == prop.city_id)
+        peers = list(db.scalars(peer_stmt.limit(500)).all())
         if len(peers) >= 15:
             same_loc_ppsf = [
                 p.price_per_sqft for p in peers if p.location_id == prop.location_id

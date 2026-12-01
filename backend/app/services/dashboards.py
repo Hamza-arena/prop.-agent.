@@ -7,7 +7,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models import ReviewQueue
@@ -43,17 +43,43 @@ def build_dashboard_payload(
     is_agent = (not can_all) and has_permission(db, user, "customers.view_own")
     is_customer = (not can_all) and (not is_agent)
 
-    prop_stmt = select(Property)
+    prop_filters = []
     if city_id is not None:
-        prop_stmt = prop_stmt.where(Property.city_id == city_id)
+        prop_filters.append(Property.city_id == city_id)
     if property_type:
-        prop_stmt = prop_stmt.where(Property.property_type == property_type)
+        prop_filters.append(Property.property_type == property_type)
     if is_agent:
-        prop_stmt = prop_stmt.where(Property.listed_by_user_id == user.id)
+        prop_filters.append(Property.listed_by_user_id == user.id)
     elif can_all and agent_id is not None:
-        prop_stmt = prop_stmt.where(Property.listed_by_user_id == agent_id)
-    properties = list(db.scalars(prop_stmt).all())
-    prop_by_id = {p.id: p for p in properties}
+        prop_filters.append(Property.listed_by_user_id == agent_id)
+
+    total_properties_count = int(
+        db.scalar(select(func.count(Property.id)).where(*prop_filters)) or 0
+    )
+    available_properties_count = int(
+        db.scalar(
+            select(func.count(Property.id)).where(
+                *prop_filters, Property.status.in_(("available", "active"))
+            )
+        )
+        or 0
+    )
+    sold_properties_count = int(
+        db.scalar(select(func.count(Property.id)).where(*prop_filters, Property.status == "sold"))
+        or 0
+    )
+    for_sale_count = int(
+        db.scalar(select(func.count(Property.id)).where(*prop_filters, Property.purpose == "sale"))
+        or 0
+    )
+    for_rent_count = int(
+        db.scalar(select(func.count(Property.id)).where(*prop_filters, Property.purpose == "rent"))
+        or 0
+    )
+    avg_price_pkr = float(
+        db.scalar(select(func.avg(Property.price_pkr)).where(*prop_filters)) or 0.0
+    )
+    prop_by_id: dict[int, Property] = {}
 
     sale_stmt = select(Sale)
     if is_agent:
@@ -67,8 +93,12 @@ def build_dashboard_payload(
     filtered_sales: list[Sale] = []
     for s in all_sales:
         if city_id is not None or property_type:
-            p = prop_by_id.get(s.property_id)
+            p = prop_by_id.get(s.property_id) or db.get(Property, s.property_id)
             if p is None:
+                continue
+            if city_id is not None and p.city_id != city_id:
+                continue
+            if property_type and p.property_type != property_type:
                 continue
         sold_day = s.sold_at.date() if isinstance(s.sold_at, datetime) else s.sold_at
         if date_from and sold_day < date_from:
@@ -85,7 +115,17 @@ def build_dashboard_payload(
         offer_stmt = offer_stmt.where(Offer.agent_id == user.id)
     elif is_customer:
         offer_stmt = offer_stmt.where(Offer.submitted_by_user_id == user.id)
-    offers = [o for o in db.scalars(offer_stmt).all() if (not city_id and not property_type) or o.property_id in prop_by_id]
+    offers = []
+    for o in db.scalars(offer_stmt).all():
+        if city_id is not None or property_type:
+            p = db.get(Property, o.property_id)
+            if p is None:
+                continue
+            if city_id is not None and p.city_id != city_id:
+                continue
+            if property_type and p.property_type != property_type:
+                continue
+        offers.append(o)
 
     payments: list[Payment] = []
     installments: list[Installment] = []
@@ -127,20 +167,27 @@ def build_dashboard_payload(
         ],
     }
 
-    # 3. Inventory Status Donut
-    status_counts: dict[str, int] = defaultdict(int)
-    for p in properties:
-        status_counts[p.status] += 1
+    # 3. Inventory Status Donut (SQL-aggregated)
+    status_rows = db.execute(
+        select(Property.status, func.count(Property.id))
+        .where(*prop_filters)
+        .group_by(Property.status)
+    ).all()
+    status_counts = {str(st): int(cnt) for st, cnt in status_rows}
     inv_labels = sorted(status_counts.keys())
     inventory_donut = {"labels": inv_labels, "counts": [status_counts[k] for k in inv_labels]}
 
-    # 4. Remaining Available by City & Type
+    # 4. Remaining Available by City & Type (SQL-aggregated)
     cities_map = {c.id: c.name for c in db.scalars(select(City)).all()}
+    rem_rows = db.execute(
+        select(Property.city_id, Property.property_type, func.count(Property.id))
+        .where(*prop_filters, Property.status.in_(("available", "active")))
+        .group_by(Property.city_id, Property.property_type)
+    ).all()
     rem_buckets: dict[str, int] = defaultdict(int)
-    for p in properties:
-        if p.status in {"available", "active"}:
-            cname = cities_map.get(p.city_id, "Lahore") if p.city_id else "Lahore"
-            rem_buckets[f"{cname} · {p.property_type}"] += 1
+    for cid, ptype, cnt in rem_rows:
+        cname = cities_map.get(cid, "Lahore") if cid else "Lahore"
+        rem_buckets[f"{cname} · {ptype}"] += int(cnt)
     rem_labels = sorted(rem_buckets.keys())
     remaining_by_city_type = {"labels": rem_labels, "counts": [rem_buckets[k] for k in rem_labels]}
 
@@ -252,9 +299,12 @@ def build_dashboard_payload(
     return {
         "scope": "organization" if can_all else ("agent" if is_agent else "customer"),
         "kpis": {
-            "total_properties": len(properties),
-            "available_properties": sum(1 for p in properties if p.status in {"available", "active"}),
-            "sold_properties": sum(1 for p in properties if p.status == "sold"),
+            "total_properties": total_properties_count,
+            "available_properties": available_properties_count,
+            "sold_properties": sold_properties_count,
+            "for_sale_count": for_sale_count,
+            "for_rent_count": for_rent_count,
+            "avg_price_pkr": round(avg_price_pkr, 2),
             "active_sales": len(active_sales),
             "total_revenue_pkr": float(total_revenue_pkr),
             "collected_pkr": float(collected_pkr),

@@ -76,6 +76,7 @@ def build_training_rows(db: Session) -> tuple[
                 Property.price_pkr > 0,
             )
             .order_by(Property.observed_at.asc(), Property.id.asc())
+            .limit(2000)
         ).all()
     )
 

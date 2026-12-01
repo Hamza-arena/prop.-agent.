@@ -1,35 +1,104 @@
 {% extends "base.html" %}
+{% from "macros/ui.html" import alert, button, icon, price_band, status_badge %}
 {% block title %}{{ prop.title }} — PropAgent AI{% endblock %}
 {% block content %}
-<div class="space-y-6">
-  <a href="{{ url_for('portal.discover') }}" class="text-xs text-navy hover:underline">&larr; Back to Discovery</a>
-  <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-wrap justify-between gap-4">
-    <div>
-      <h1 class="text-xl font-semibold text-navy">{{ prop.title }}</h1>
-      <p class="text-sm text-slate-600">{{ loc.society if loc else prop.raw_location_text }} {{ loc.phase or '' if loc else '' }}</p>
-      <p class="text-xs text-slate-500 mt-2">{{ prop.description }}</p>
-    </div>
-    <div class="text-right">
-      <p class="text-xs text-slate-500">Asking price</p>
-      <p class="text-2xl font-bold text-navy">{{ price_formatted }}</p>
-      <p class="text-xs text-slate-500">{{ prop.original_area_value }} {{ prop.original_area_unit }} ({{ prop.area_sqft }} sq ft)</p>
+<div class="stack-lg">
+  <div class="cluster" style="justify-content: space-between;">
+    <a href="{{ url_for('portal.discover') }}" class="text-link">&larr; Back to Smart Search</a>
+    <div class="cluster">
+      {% if 'offers.create' in effective_permissions %}
+      <a href="{{ url_for('sales.offers_index') }}" class="btn btn-primary btn-sm">{{ icon('send') }} Make an Offer</a>
+      {% endif %}
+      <a href="{{ url_for('portal.simulator', purchase_price_pkr=prop.price_pkr) }}" class="btn btn-secondary btn-sm">{{ icon('chart') }} Simulate ROI</a>
     </div>
   </div>
 
-  {% if val_res.result %}
-  {% set v = val_res.result %}
-  <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-3">
-    <div class="flex justify-between items-center">
-      <h2 class="font-semibold text-navy">Fair-Value Estimate</h2>
-      <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-navy">{{ v.range_badge }} ({{ v.asking_vs_estimate_pct }}%)</span>
+  <section class="dashboard-card stack-md">
+    <div class="dashboard-card-heading">
+      <div>
+        <div class="cluster" style="gap: var(--s-2); margin-bottom: var(--s-2);">
+          {{ status_badge(prop.status) }}
+          <span class="badge">{{ prop.purpose|title }}</span>
+          <span class="badge">{{ prop.property_type|title }}</span>
+          {% if is_stale_flag %}<span class="badge badge-signal">Stale listing</span>{% endif %}
+        </div>
+        <h1>{{ prop.title }}</h1>
+        <p>{{ loc.society if loc else prop.raw_location_text }} {{ loc.phase or '' if loc else '' }}</p>
+      </div>
+      <div style="text-align: end;">
+        <p class="kpi-label">Asking price</p>
+        <strong class="kpi-value kpi-value-money num">{{ price_formatted }}</strong>
+        <p class="field-help num">{{ prop.original_area_value }} {{ prop.original_area_unit }} ({{ "{:,.0f}".format(prop.area_sqft) }} sq ft)</p>
+      </div>
     </div>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-      <div class="p-3 bg-slate-50 rounded-lg"><p class="text-xs text-slate-500">Estimate</p><p class="font-semibold">{{ v.estimate_formatted }}</p></div>
-      <div class="p-3 bg-slate-50 rounded-lg"><p class="text-xs text-slate-500">Range</p><p class="font-semibold">{{ v.low_formatted }} — {{ v.high_formatted }}</p></div>
-      <div class="p-3 bg-slate-50 rounded-lg"><p class="text-xs text-slate-500">Confidence</p><p class="font-semibold capitalize">{{ val_res.confidence }} ({{ v.comparables_count }} comps)</p></div>
+
+    <div class="dashboard-kpis">
+      <article class="dashboard-kpi">
+        <p class="kpi-label">Bedrooms</p>
+        <strong class="kpi-value">{{ prop.bedrooms if prop.bedrooms is not none else '—' }}</strong>
+      </article>
+      <article class="dashboard-kpi">
+        <p class="kpi-label">Bathrooms</p>
+        <strong class="kpi-value">{{ prop.bathrooms if prop.bathrooms is not none else '—' }}</strong>
+      </article>
+      <article class="dashboard-kpi">
+        <p class="kpi-label">Area (Marla)</p>
+        <strong class="kpi-value num">{{ "{:g}".format(prop.original_area_value) }}</strong>
+      </article>
+      <article class="dashboard-kpi">
+        <p class="kpi-label">Price / sq ft</p>
+        <strong class="kpi-value num">PKR {{ "{:,.0f}".format(prop.price_per_sqft) }}</strong>
+      </article>
     </div>
-    <p class="text-xs text-slate-500">{{ valuation_disclaimer }}</p>
+
+    {% if prop.description %}
+    <p>{{ prop.description }}</p>
+    {% endif %}
+  </section>
+
+  <div class="grid-2">
+    <section class="dashboard-card stack-md">
+      <div class="dashboard-card-heading">
+        <div>
+          <h2>AI Fair-Value Estimate</h2>
+          <p>Comparable-backed valuation range</p>
+        </div>
+        {{ icon('chart') }}
+      </div>
+      {% if val_res.result %}
+        {% set v = val_res.result %}
+        {{ price_band(v.low_formatted, v.estimate_formatted, v.high_formatted, price_formatted, confidence=val_res.confidence, n_comps=v.comparables_count) }}
+        <div class="cluster">
+          <span class="badge">{{ v.range_badge }}</span>
+          {% if v.asking_vs_estimate_pct is not none %}
+          <span class="field-help">Asking vs estimate: {{ v.asking_vs_estimate_pct }}%</span>
+          {% endif %}
+        </div>
+        <p class="field-help">{{ valuation_disclaimer }}</p>
+      {% else %}
+        {{ alert(val_res.warnings|join(' ') or 'Insufficient comparables to compute a fair-value estimate.', 'warning') }}
+      {% endif %}
+    </section>
+
+    <section class="dashboard-card stack-md">
+      <div class="dashboard-card-heading">
+        <div>
+          <h2>Risk Intelligence</h2>
+          <p>Anomaly &amp; data completeness screening</p>
+        </div>
+        {{ icon('warn') }}
+      </div>
+      {% if risk_res.result and risk_res.result.signals %}
+        <div class="stack-sm">
+          {% for sig in risk_res.result.signals %}
+            {{ alert(sig.reason, 'warning' if sig.severity != 'high' else 'danger') }}
+          {% endfor %}
+        </div>
+      {% else %}
+        {{ alert('No anomaly or consistency flags detected in current screening.', 'ok') }}
+      {% endif %}
+      <p class="field-help">Note: Anomaly screening highlights records that need human review; it is not legal verification.</p>
+    </section>
   </div>
-  {% endif %}
 </div>
 {% endblock %}

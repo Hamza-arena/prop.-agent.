@@ -11,6 +11,13 @@
       <input id="q" type="text" name="q" value="{{ query }}" placeholder="DHA Lahore mein 2 crore ke andar 10 marla ghar" class="field-input" />
     </div>
     <div class="field">
+      <label class="field-label" for="city">City</label>
+      <select id="city" name="city" class="field-input">
+        <option value="">All cities</option>
+        {% for c in cities %}<option value="{{ c.name }}" {% if city == c.name %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
       <label class="field-label" for="purpose">Purpose</label>
       <select id="purpose" name="purpose" class="field-input">
         <option value="sale" {% if purpose == 'sale' %}selected{% endif %}>Buy (Sale)</option>

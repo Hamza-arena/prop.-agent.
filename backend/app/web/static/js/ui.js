@@ -3,6 +3,41 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("click", (event) => {
     const disabledLink = event.target.closest('a[aria-disabled="true"]');
     if (disabledLink) event.preventDefault();
+
+    const promptBtn = event.target.closest("[data-assistant-prompt]");
+    if (promptBtn) {
+      const card = promptBtn.closest(".assistant-card");
+      const input = card ? card.querySelector('input[name="query"]') : null;
+      if (input) {
+        input.value = promptBtn.getAttribute("data-assistant-prompt") || "";
+        input.focus();
+      }
+    }
+
+    const chatToggle = event.target.closest("[data-chat-toggle]");
+    if (chatToggle) {
+      const panel = document.getElementById("floating-chat-panel");
+      if (panel) {
+        const open = panel.classList.toggle("is-open");
+        panel.setAttribute("aria-hidden", String(!open));
+        chatToggle.setAttribute("aria-expanded", String(open));
+        if (open) {
+          const inp = panel.querySelector('input[name="query"]');
+          if (inp) inp.focus();
+        }
+      }
+    }
+
+    const chatClose = event.target.closest("[data-chat-close]");
+    if (chatClose) {
+      const panel = document.getElementById("floating-chat-panel");
+      const toggle = document.querySelector("[data-chat-toggle]");
+      if (panel) {
+        panel.classList.remove("is-open");
+        panel.setAttribute("aria-hidden", "true");
+      }
+      if (toggle) toggle.setAttribute("aria-expanded", "false");
+    }
   });
 
   document.querySelectorAll("[data-auto-submit]").forEach((el) => {

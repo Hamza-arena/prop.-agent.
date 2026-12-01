@@ -35,6 +35,7 @@ backend/reports_out/
 backend/uploads/
 backend/*.db
 *.db
+*.db-journal
 *.sqlite
 .uv-cache/
 uploads/
