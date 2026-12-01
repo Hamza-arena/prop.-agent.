@@ -13,7 +13,9 @@ from app.db.models.geo import City, CitySetting
 from app.db.models.listings import DataSource, Property
 from app.db.session import get_session_factory
 
-DEFAULT_CSV_PATH = Path(__file__).resolve().parents[2] / "data" / "house_prices.csv"
+_BACKEND_CSV_PATH = Path(__file__).resolve().parents[1] / "data" / "house_prices.csv"
+_ROOT_CSV_PATH = Path(__file__).resolve().parents[2] / "data" / "house_prices.csv"
+DEFAULT_CSV_PATH = _BACKEND_CSV_PATH if _BACKEND_CSV_PATH.is_file() else _ROOT_CSV_PATH
 
 CITY_PROVINCE_MAP = {
     "Islamabad": "Islamabad Capital Territory",
