@@ -761,3 +761,108 @@ def api_ai_research() -> tuple[Response, int] | Response:
         trace_id=getattr(g, "trace_id", ""),
     )
     return jsonify(res.model_dump(mode="json"))
+
+
+@portal_bp.post("/api/v1/ai/investment")
+@require_permission("ai.investment_sim")
+def api_ai_investment() -> tuple[Response, int] | Response:
+    payload = request.get_json(silent=True) or request.form.to_dict()
+    try:
+        price_raw = payload.get("purchase_price_pkr", 40_000_000)
+        purchase_price = (
+            parse_pkr_amount(str(price_raw))
+            if isinstance(price_raw, str) and not price_raw.replace(",", "").isdigit()
+            else int(float(str(price_raw).replace(",", "")))
+        )
+        rent_raw = payload.get("monthly_rent_pkr", 180_000)
+        monthly_rent = (
+            parse_pkr_amount(str(rent_raw))
+            if isinstance(rent_raw, str) and not rent_raw.replace(",", "").isdigit()
+            else int(float(str(rent_raw).replace(",", "")))
+        )
+        params = InvestmentInput(
+            property_id=int(payload["property_id"]) if payload.get("property_id") else None,
+            purchase_price_pkr=max(1, purchase_price),
+            monthly_rent_pkr=max(0, monthly_rent),
+            transaction_cost_pct=float(payload.get("transaction_cost_pct", 8.0)),
+            renovation_cost_pkr=int(float(payload.get("renovation_cost_pkr", 0))),
+            annual_maintenance_pkr=int(float(payload.get("annual_maintenance_pkr", 120_000))),
+            annual_property_tax_pkr=int(float(payload.get("annual_property_tax_pkr", 30_000))),
+            vacancy_rate_pct=float(payload.get("vacancy_rate_pct", 8.33)),
+            use_financing=bool(payload.get("use_financing", False)),
+            down_payment_pct=float(payload.get("down_payment_pct", 30.0)),
+            annual_interest_rate_pct=float(payload.get("annual_interest_rate_pct", 18.0)),
+            loan_tenure_years=int(payload.get("loan_tenure_years", 15)),
+        )
+    except (ValueError, TypeError) as exc:
+        return jsonify({"error": f"Invalid investment parameters: {exc}"}), 400
+    res = InvestmentAgent().run(g.db, params=params, trace_id=getattr(g, "trace_id", ""))
+    return jsonify(res.model_dump(mode="json"))
+
+
+@portal_bp.get("/api/v1/ai/risk/<int:property_id>")
+@require_permission("properties.view_public")
+def api_ai_risk(property_id: int) -> tuple[Response, int] | Response:
+    prop = g.db.get(Property, property_id)
+    if prop is None:
+        return jsonify({"error": "Property not found"}), 404
+    res = RiskAgent().run(
+        g.db,
+        property_id=prop.id,
+        trace_id=getattr(g, "trace_id", ""),
+        persist_flags=False,
+    )
+    return jsonify(res.model_dump(mode="json"))
+
+
+@portal_bp.get("/api/v1/dashboard/metrics")
+@require_permission("analytics.dashboard_own")
+def api_dashboard_metrics() -> Response:
+    city_id = request.args.get("city_id", type=int)
+    property_type = (request.args.get("property_type") or "").strip() or None
+    dash = build_dashboard_payload(
+        g.db,
+        user=current_user,
+        city_id=city_id,
+        property_type=property_type,
+    )
+    return jsonify(dash)
+
+
+@portal_bp.get("/api/v1/properties/<int:property_id>/summary")
+@require_permission("properties.view_public")
+def api_property_summary(property_id: int) -> tuple[Response, int] | Response:
+    prop = g.db.get(Property, property_id)
+    if prop is None:
+        return jsonify({"error": "Property not found"}), 404
+    val_res = ValuationAgent().run(
+        g.db,
+        request=ValuationRequest(property_id=prop.id),
+        trace_id=getattr(g, "trace_id", ""),
+    )
+    risk_res = RiskAgent().run(
+        g.db,
+        property_id=prop.id,
+        trace_id=getattr(g, "trace_id", ""),
+        persist_flags=False,
+    )
+    return jsonify(
+        {
+            "property": {
+                "id": prop.id,
+                "title": prop.title,
+                "property_type": prop.property_type,
+                "purpose": prop.purpose,
+                "price_pkr": prop.price_pkr,
+                "price_formatted": format_pkr(prop.price_pkr),
+                "area_marla": prop.original_area_value,
+                "area_sqft": prop.area_sqft,
+                "bedrooms": prop.bedrooms,
+                "bathrooms": prop.bathrooms,
+                "location": prop.raw_location_text,
+                "status": prop.status,
+            },
+            "valuation": val_res.model_dump(mode="json"),
+            "risk": risk_res.model_dump(mode="json"),
+        }
+    )
