@@ -1,0 +1,10 @@
+{% from "macros/ui.html" import status_badge %}
+<tr>
+  <td><a class="offer-property-link" href="{{ url_for('portal.property_detail', property_id=offer.property_id) }}">{{ prop.title }}</a><small class="table-subtext">{{ prop.property_type|title }} · #{{ offer.property_id }}</small></td>
+  <td class="num"><strong>PKR {{ "{:,.0f}".format(offer.offer_amount_pkr) }}</strong><small class="table-subtext">Token PKR {{ "{:,.0f}".format(offer.token_amount_pkr or 0) }}</small></td>
+  <td>{{ offer.financing_type|replace('_', ' ')|title }}</td>
+  <td>{% if wait_position %}<span class="rank-pill">#{{ wait_position.position }} <small>of {{ wait_position.total }}</small></span>{% else %}<span class="field-help">Not queued</span>{% endif %}</td>
+  <td>{{ status_badge(offer.status) }}</td>
+  <td>{{ offer.created_at.strftime('%d %b %Y') }}</td>
+  <td><a class="text-link" href="{{ url_for('portal.property_detail', property_id=offer.property_id) }}">View</a></td>
+</tr>

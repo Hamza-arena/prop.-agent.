@@ -2,9 +2,7 @@
 {% from "macros/ui.html" import alert, button, icon %}
 {% block title %}Dashboard | PropAgent AI{% endblock %}
 {% block content %}
-{% set wait_data = dash.charts.waiting_list_depth %}
 {% set sales_data = dash.charts.sales_trend %}
-{% set portfolio_value = dash.kpis.total_revenue_pkr %}
 <div id="dashboard-charts" class="dashboard-page stack-lg" data-charts='{{ dash.charts | tojson }}'>
   <section class="dashboard-heading">
     <div>
@@ -14,7 +12,7 @@
     </div>
     <div class="dashboard-heading-actions">
       {{ button('Explore properties', variant='secondary', href=url_for('portal.discover')) }}
-      {% if 'offers.create' in effective_permissions %}{{ button('Send an offer', variant='primary', href=url_for('sales.offers_index') ~ '#make-offer') }}{% endif %}
+      {% if 'offers.create' in effective_permissions %}<button type="button" class="btn btn-primary" hx-get="{{ url_for('sales.offers_create_form') }}" hx-target="#slide-over-content" data-slide-over-open>{{ icon('send') }} Quick Offer</button>{% endif %}
     </div>
   </section>
 
@@ -44,25 +42,25 @@
   <section class="dashboard-kpis" aria-label="Key performance indicators">
     <article class="dashboard-kpi">
       <div class="kpi-heading"><span class="kpi-icon kpi-icon-green">{{ icon('building') }}</span><span class="kpi-change">In scope</span></div>
-      <p class="kpi-label">Total properties</p><strong class="kpi-value">{{ dash.kpis.total_properties }}</strong><p class="kpi-footnote">{{ dash.kpis.available_properties }} currently available</p>
+      <p class="kpi-label">Market listings</p><strong class="kpi-value">{{ dash.kpis.total_properties }}</strong><p class="kpi-footnote">{{ dash.kpis.available_properties }} currently available</p>
     </article>
     <article class="dashboard-kpi">
-      <div class="kpi-heading"><span class="kpi-icon kpi-icon-blue">{{ icon('send') }}</span><a href="{{ url_for('sales.offers_index') }}" class="kpi-link">View offers</a></div>
-      <p class="kpi-label">Active offers</p><strong class="kpi-value">{{ dash.kpis.open_offers }}</strong><p class="kpi-footnote">Submitted, countered, or waitlisted</p>
+      <div class="kpi-heading"><span class="kpi-icon kpi-icon-blue">{{ icon('send') }}</span>{% if 'offers.view_own' in effective_permissions %}<a href="{{ url_for('sales.offers_index') }}" class="kpi-link">View offers</a>{% endif %}</div>
+      <p class="kpi-label">Offers awaiting reply</p><strong class="kpi-value">{{ dash.kpis.open_offers }}</strong><p class="kpi-footnote">Submitted, countered, or waitlisted</p>
     </article>
     <article class="dashboard-kpi">
-      <div class="kpi-heading"><span class="kpi-icon kpi-icon-amber">{{ icon('chart') }}</span><a href="{{ url_for('sales.offers_index') }}" class="kpi-link">Open offers</a></div>
-      <p class="kpi-label">Waiting list rank</p><strong class="kpi-value kpi-value-text">See your rank</strong><p class="kpi-footnote">Rank is shown beside each offer</p>
+      <div class="kpi-heading"><span class="kpi-icon kpi-icon-amber">{{ icon('check') }}</span>{% if 'sales.view_own' in effective_permissions %}<a href="{{ url_for('sales.sales_index') }}" class="kpi-link">View sales</a>{% endif %}</div>
+      <p class="kpi-label">Active sales</p><strong class="kpi-value">{{ dash.kpis.active_sales }}</strong><p class="kpi-footnote">Recorded active transactions</p>
     </article>
     <article class="dashboard-kpi">
       <div class="kpi-heading"><span class="kpi-icon kpi-icon-violet">{{ icon('card') }}</span><span class="kpi-change">PKR</span></div>
-      <p class="kpi-label">Portfolio value</p>
+      <p class="kpi-label">Collected</p>
       <strong class="kpi-value kpi-value-money">
-        {% if portfolio_value >= 10000000 %}{{ "{:.2f}".format(portfolio_value / 10000000) }} Crore
-        {% elif portfolio_value >= 100000 %}{{ "{:.2f}".format(portfolio_value / 100000) }} Lakh
-        {% else %}{{ "{:,.0f}".format(portfolio_value) }}{% endif %}
+        {% if dash.kpis.collected_pkr >= 10000000 %}{{ "{:.2f}".format(dash.kpis.collected_pkr / 10000000) }} Crore
+        {% elif dash.kpis.collected_pkr >= 100000 %}{{ "{:.2f}".format(dash.kpis.collected_pkr / 100000) }} Lakh
+        {% else %}{{ "{:,.0f}".format(dash.kpis.collected_pkr) }}{% endif %}
       </strong>
-      <p class="kpi-footnote">Recorded sales value</p>
+      <p class="kpi-footnote">Payments recorded against sales</p>
     </article>
   </section>
 
@@ -72,7 +70,7 @@
       {% if sales_data.labels %}
         <div class="dashboard-chart-stage"><canvas id="chart_sales_trend" aria-label="Sales activity chart"></canvas></div>
       {% else %}
-        <div class="activity-empty" role="status">
+        <div class="activity-empty activity-empty-dashed" role="status">
           <div class="activity-empty-graph" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><i></i></div>
           <strong>No sales activity yet</strong><p>Sales will appear here when they are recorded.</p><small class="illustrative-note">Illustrative — not real market data</small>
         </div>
@@ -81,19 +79,20 @@
     </article>
 
     <article class="dashboard-card waiting-card">
-      <div class="dashboard-card-heading"><div><h2>Waiting list</h2><p>Active queue depth by property</p></div><a href="{{ url_for('sales.offers_index') }}" class="text-link">View offers</a></div>
-      {% if wait_data.labels %}
-      <ol class="waiting-list-items">
-        {% for label in wait_data.labels %}
-        <li><span class="waiting-rank">{{ loop.index }}</span><span class="waiting-property">{{ label }}</span><span class="waiting-count">{{ wait_data.counts[loop.index0] }} <small>offers</small></span></li>
-        {% endfor %}
-      </ol>
-      {% else %}
-      <div class="waiting-empty"><span class="waiting-empty-icon">{{ icon('send') }}</span><strong>No active waiting list entries</strong><p>Offer ranks will appear here when offers are submitted.</p><a href="{{ url_for('sales.offers_index') }}">Go to offers <span aria-hidden="true">&rarr;</span></a></div>
-      {% endif %}
+      <div class="dashboard-card-heading"><div><h2>Waiting-list rank</h2><p>Your current offer position</p></div><span class="rank-pill rank-pill-muted">NOT RANKED</span></div>
+      <div class="waiting-empty"><span class="waiting-empty-icon">{{ icon('send') }}</span><strong>No ranked offers in this view</strong><p>Submit an offer to see your place in the waiting list.</p>{{ button('Explore properties', variant='secondary', size='sm', href=url_for('portal.discover')) }}</div>
     </article>
   </section>
 
+  <section class="dashboard-card offers-table-card">
+    <div class="dashboard-card-heading"><div><h2>{% if can_view_offers %}Recent offers{% else %}Quick offer result{% endif %}</h2><p>Your latest offer activity</p></div>{% if can_view_offers %}<a href="{{ url_for('sales.offers_index') }}" class="text-link">View all offers</a>{% endif %}</div>
+    <div class="table-wrap offers-table-wrap"><table class="data-table offers-table">
+      <thead><tr><th>Property</th><th class="num">Offer amount</th><th>Financing</th><th>Waiting list</th><th>Status</th><th>Submitted</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody id="offers-table-body">
+        {% for offer in offers %}{% set prop = props_by_id.get(offer.property_id) %}{% set wait_position = wait_positions.get(offer.id) %}{% include "sales/_offer_row.html" %}{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
   <details class="dashboard-more-insights">
     <summary>More dashboard analytics <span class="details-hint">View sales, inventory, payment, and activity charts</span></summary>
     <div class="dashboard-analytics-grid">

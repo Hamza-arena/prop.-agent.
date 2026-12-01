@@ -7,10 +7,10 @@
 <section class="panel stack-md">
   <h2>Buttons &amp; status badges</h2>
   <div class="cluster">
-    {{ button('Save changes', variant='primary', type='button') }}
-    {{ button('Cancel', variant='secondary', type='button') }}
-    {{ button('View details', variant='quiet', type='button') }}
-    {{ button('Delete record', variant='danger', confirm_id='demo-confirm') }}
+    {{ button('Save changes', variant='primary', type='button', disabled=True) }}
+    {{ button('Cancel', variant='secondary', type='button', disabled=True) }}
+    {{ button('View details', variant='quiet', type='button', disabled=True) }}
+    {{ button('Delete record', variant='danger', confirm_id='demo-confirm', disabled=True) }}
   </div>
   <div class="cluster">
     {{ status_badge('available') }}

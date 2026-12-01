@@ -25,10 +25,13 @@
 </svg>
 {%- endmacro %}
 
-{% macro button(label, variant='primary', type='submit', href=None, size='', confirm_id=None) -%}
+{% macro button(label, variant='primary', type='submit', href=None, size='', confirm_id=None, disabled=False) -%}
   {% set cls = 'btn btn-' ~ variant ~ (' btn-' ~ size if size else '') %}
   {% if href %}
-    <a href="{{ href }}" class="{{ cls }}">{{ label }}</a>
+    {% if href.startswith('#') %}<a href="{{ href }}" class="{{ cls }} opacity-50 cursor-not-allowed" title="Coming Soon" aria-disabled="true" tabindex="-1">{{ label }}</a>
+    {% else %}<a href="{{ href }}" class="{{ cls }}">{{ label }}</a>{% endif %}
+  {% elif disabled %}
+    <button type="{{ type }}" class="{{ cls }} opacity-50 cursor-not-allowed" title="Coming Soon" disabled>{{ label }}</button>
   {% elif confirm_id %}
     <button type="button" class="{{ cls }}" data-confirm-open="{{ confirm_id }}">{{ label }}</button>
   {% else %}
@@ -144,7 +147,7 @@
 {% macro tabs(items, active_key) -%}
 <nav class="tabs-bar" aria-label="Section tabs">
   {% for item in items %}
-  <a href="{{ item.href }}" class="tab-link {% if item.key == active_key %}is-active{% endif %}">
+  <a href="{{ item.href }}" class="tab-link {% if item.key == active_key %}is-active{% endif %}{% if item.href.startswith('#') %} opacity-50 cursor-not-allowed{% endif %}"{% if item.href.startswith('#') %} title="Coming Soon" aria-disabled="true" tabindex="-1"{% endif %}>
     {{ item.label }}{% if item.count is defined %} ({{ item.count }}){% endif %}
   </a>
   {% endfor %}
@@ -203,10 +206,12 @@
     <p style="margin: 0; color: var(--ink-2);">{{ body_text }}</p>
     <div class="cluster" style="justify-content: flex-end;">
       <button type="button" class="btn btn-secondary" data-confirm-close>Cancel</button>
-      <form method="post" action="{{ action_url }}">
+      {% if action_url.startswith('#') %}
+      <button type="button" class="btn btn-danger-solid opacity-50 cursor-not-allowed" title="Coming Soon" disabled>{{ confirm_label }}</button>
+      {% else %}<form method="post" action="{{ action_url }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
         <button type="submit" class="btn btn-danger-solid">{{ confirm_label }}</button>
-      </form>
+      </form>{% endif %}
     </div>
   </div>
 </div>

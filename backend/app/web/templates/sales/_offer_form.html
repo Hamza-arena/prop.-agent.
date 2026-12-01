@@ -1,0 +1,36 @@
+<form hx-post="{{ url_for('sales.offers_submit') }}"
+      hx-target="#offers-table-body"
+      hx-swap="beforeend"
+      class="offer-form">
+  <p class="field-error is-hidden" data-offer-error role="alert"></p>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+  <div class="field offer-property-field">
+    <label class="field-label" for="drawer_offer_property">Select property</label>
+    <select id="drawer_offer_property" name="property_id" required class="field-input">
+      <option value="">Choose a property...</option>
+      {% for property in properties %}
+      <option value="{{ property.id }}">{{ property.title }} · Asking PKR {{ "{:,.0f}".format(property.price_pkr) }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label class="field-label" for="drawer_offer_amount">Offer amount <span class="field-unit">PKR</span></label>
+    <input id="drawer_offer_amount" type="number" step="0.01" min="0.01" name="offer_amount_pkr" required placeholder="45000000" class="field-input" inputmode="decimal" />
+  </div>
+  <div class="field">
+    <label class="field-label" for="drawer_offer_token">Token amount <span class="field-unit">PKR</span></label>
+    <input id="drawer_offer_token" type="number" step="0.01" min="0" name="token_amount_pkr" placeholder="500000" class="field-input" inputmode="decimal" />
+  </div>
+  <div class="field">
+    <label class="field-label" for="drawer_offer_financing">Financing</label>
+    <select id="drawer_offer_financing" name="financing_type" class="field-input">
+      <option value="cash">Cash</option>
+      <option value="installments">Installments</option>
+      <option value="mortgage">Bank loan</option>
+    </select>
+  </div>
+  <div class="offer-drawer-actions">
+    <button type="button" data-slide-over-close class="btn btn-secondary">Cancel</button>
+    <button type="submit" class="btn btn-primary">Submit offer</button>
+  </div>
+</form>

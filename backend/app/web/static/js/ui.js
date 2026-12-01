@@ -1,5 +1,10 @@
 /* Progressive enhancement for PropAgent AI (no inline scripts in templates) */
 document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("click", (event) => {
+    const disabledLink = event.target.closest('a[aria-disabled="true"]');
+    if (disabledLink) event.preventDefault();
+  });
+
   document.querySelectorAll("[data-auto-submit]").forEach((el) => {
     el.addEventListener("change", () => {
       if (el.form) el.form.submit();

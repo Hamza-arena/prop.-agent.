@@ -7,6 +7,7 @@
   <title>{% block title %}PropAgent AI Console{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+  <script src="https://unpkg.com/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
 </head>
 <body>
   {% set page_label = {'portal.dashboard': 'Dashboard', 'sales.offers_index': 'Offers', 'inventory.list_inventory': 'Properties', 'crm.list_customers': 'Customers', 'sales.sales_index': 'Sales', 'sales.payments_index': 'Payments'}.get(request.endpoint, 'Workspace') %}
@@ -70,8 +71,8 @@
           {% else %}<span class="topbar-city">{{ icon('pin') }} {{ current_city }}</span>{% endif %}
           {% if 'analytics.reports_own' in effective_permissions %}<a href="{{ url_for('portal.settings') }}" class="topbar-icon-button" aria-label="Notifications and settings">{{ icon('bell') }}</a>{% endif %}
           {% if 'offers.create' in effective_permissions %}
-            {% if request.endpoint == 'sales.offers_index' %}{% set offer_href = '#make-offer' %}{% else %}{% set offer_href = url_for('sales.offers_index') ~ '#make-offer' %}{% endif %}
-            {{ button('Send offer', variant='primary', size='sm', href=offer_href) }}
+            {% if request.endpoint in ['portal.dashboard', 'sales.offers_index'] %}<button type="button" class="btn btn-primary btn-sm" hx-get="{{ url_for('sales.offers_create_form') }}" hx-target="#slide-over-content" data-slide-over-open>Send offer</button>
+            {% else %}{{ button('Send offer', variant='primary', size='sm', href=url_for('sales.offers_index')) }}{% endif %}
           {% endif %}
           <a href="{{ url_for('auth.profile') }}" class="topbar-user"><span class="topbar-avatar">{{ current_user.full_name[:1]|upper }}</span><span><strong>{{ current_user.full_name }}</strong><small>{{ current_role_name|replace('_', ' ')|title }}</small></span></a>
           <form method="post" action="{{ url_for('auth.logout') }}" class="topbar-logout"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />{{ button('Sign out', variant='secondary', size='sm') }}</form>
@@ -83,6 +84,8 @@
       </main>
     </div>
   </div>
+  {% include "includes/slide_over.html" %}
+  <script src="{{ url_for('static', filename='js/slide-over.js') }}"></script>
   <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>

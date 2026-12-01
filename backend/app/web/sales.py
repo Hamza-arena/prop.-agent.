@@ -96,9 +96,24 @@ def offers_index() -> str:
     )
 
 
+@sales_bp.get("/offers/create-form")
+@require_permission("offers.create")
+def offers_create_form() -> str:
+    """Render the offer drawer form with the same inventory choices as the offers page."""
+    properties = list(
+        g.db.scalars(
+            select(Property)
+            .where(Property.status.in_(("available", "active", "under_offer")))
+            .order_by(Property.id.desc())
+            .limit(50)
+        ).all()
+    )
+    return render_template("sales/_offer_form.html", properties=properties)
+
+
 @sales_bp.post("/offers/submit")
 @require_permission("offers.create")
-def offers_submit() -> WerkzeugResponse:
+def offers_submit() -> str | tuple[str, int] | WerkzeugResponse:
     db = g.db
     prop_id = request.form.get("property_id", type=int)
     amount = _parse_decimal(request.form.get("offer_amount_pkr"))
@@ -108,11 +123,13 @@ def offers_submit() -> WerkzeugResponse:
 
     prop = db.get(Property, prop_id) if prop_id else None
     if prop is None or amount is None or token is None:
+        if request.headers.get("HX-Request") == "true":
+            return "Valid property and offer amount are required.", 422
         flash("Valid property and offer amount are required.", "error")
         return redirect(url_for("sales.offers_index"))
 
     try:
-        submit_offer(
+        offer = submit_offer(
             db,
             prop=prop,
             actor=current_user,
@@ -122,9 +139,14 @@ def offers_submit() -> WerkzeugResponse:
             notes=notes,
         )
         db.commit()
+        if request.headers.get("HX-Request") == "true":
+            position = get_customer_waiting_position(db, property_id=offer.property_id, user_id=current_user.id)
+            return render_template("sales/_offer_row.html", offer=offer, prop=prop, wait_position=position)
         flash("Offer submitted and added to waiting list.", "success")
     except ValueError as exc:
         db.rollback()
+        if request.headers.get("HX-Request") == "true":
+            return str(exc), 422
         flash(str(exc), "error")
     return redirect(url_for("sales.offers_index"))
 

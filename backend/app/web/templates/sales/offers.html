@@ -11,7 +11,7 @@
       <h1>Offers and waiting list</h1>
       <p>Submit property offers, check your rank, and follow each offer’s status.</p>
     </div>
-    <div class="dashboard-heading-actions">{{ button('Send an offer', variant='primary', href='#make-offer') }}</div>
+    <div class="dashboard-heading-actions"><button type="button" class="btn btn-primary" hx-get="{{ url_for('sales.offers_create_form') }}" hx-target="#slide-over-content" data-slide-over-open>{{ icon('send') }} Quick Offer</button></div>
   </section>
 
   <div class="offers-overview">
@@ -20,30 +20,11 @@
     <article class="dashboard-kpi"><div class="kpi-heading"><span class="kpi-icon kpi-icon-amber">{{ icon('chart') }}</span></div><p class="kpi-label">Waiting list positions</p><strong class="kpi-value">{{ wait_positions|length }}</strong><p class="kpi-footnote">Position appears beside each offer</p></article>
   </div>
 
-  <section id="make-offer" class="dashboard-card offer-form-card">
-    <div class="dashboard-card-heading"><div><p class="dashboard-eyebrow">NEW REQUEST</p><h2>Make a new offer</h2><p>Amounts are submitted in PKR and recorded to two decimal places.</p></div><span class="offer-form-mark">{{ icon('send') }}</span></div>
-    {% if available_props %}
-    <form method="post" action="{{ url_for('sales.offers_submit') }}" class="offer-form">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-      <div class="field offer-property-field"><label class="field-label" for="offer_prop">Property</label>
-        <select id="offer_prop" name="property_id" required class="field-input"><option value="">Choose a property</option>{% for p in available_props %}<option value="{{ p.id }}">#{{ p.id }} — {{ p.title }} · Asking PKR {{ "{:,.0f}".format(p.price_pkr) }}</option>{% endfor %}</select>
-      </div>
-      <div class="field"><label class="field-label" for="offer_amt">Offer amount <span class="field-unit">PKR</span></label><input id="offer_amt" type="number" step="0.01" min="0.01" name="offer_amount_pkr" required placeholder="45000000" class="field-input" inputmode="decimal" /></div>
-      <div class="field"><label class="field-label" for="token_amt">Token amount <span class="field-unit">PKR</span></label><input id="token_amt" type="number" step="0.01" min="0" name="token_amount_pkr" placeholder="500000" class="field-input" inputmode="decimal" /></div>
-      <div class="field"><label class="field-label" for="fin_type">Financing</label><select id="fin_type" name="financing_type" class="field-input"><option value="cash">Cash</option><option value="installments">Installments</option><option value="mortgage">Bank loan</option></select></div>
-      <button class="btn btn-primary offer-submit" type="submit">Submit offer <span aria-hidden="true">&rarr;</span></button>
-    </form>
-    {% else %}
-    <div class="offer-empty"><strong>No properties are currently open for offers.</strong><a href="{{ url_for('portal.discover') }}">Browse properties</a></div>
-    {% endif %}
-  </section>
-
   <section class="dashboard-card offers-table-card">
     <div class="dashboard-card-heading"><div><h2>Offer activity</h2><p>{{ open_offers|length }} active of {{ offers|length }} total offers</p></div><span class="dashboard-card-count">{{ offers|length }}</span></div>
-    {% if offers %}
     <div class="table-wrap offers-table-wrap"><table class="data-table offers-table">
       <thead><tr><th>Property</th><th class="num">Offer amount</th><th>Financing</th><th>Waiting list</th><th>Status</th><th>Submitted</th><th><span class="sr-only">Actions</span></th></tr></thead>
-      <tbody>
+      <tbody id="offers-table-body">
         {% for o in offers %}{% set prop = props_by_id.get(o.property_id) %}
         <tr>
           <td><a class="offer-property-link" href="{{ url_for('portal.property_detail', property_id=o.property_id) }}">{{ prop.title if prop else ('Property #' ~ o.property_id) }}</a><small class="table-subtext">{{ prop.property_type|title if prop else 'Property' }} · #{{ o.property_id }}</small></td>
@@ -62,9 +43,7 @@
         {% endfor %}
       </tbody>
     </table></div>
-    {% else %}
-    <div class="offer-empty"><strong>No offers yet.</strong><p>Choose a property above to submit your first offer.</p><a href="{{ url_for('portal.discover') }}">Browse properties</a></div>
-    {% endif %}
+    {% if not offers %}<div class="offer-empty"><strong>No offers yet.</strong><p>Choose a property to submit your first offer.</p><a href="{{ url_for('portal.discover') }}">Browse properties</a></div>{% endif %}
   </section>
 
   <details class="dashboard-more-insights">

@@ -44,16 +44,19 @@ from app.db.models.documents import Document, DocumentExtraction
 from app.db.models.engagement import Alert, Feedback, ReviewQueue, SavedProperty, SavedSearch
 from app.db.models.geo import Location
 from app.db.models.listings import ListingSnapshot, Property
+from app.db.models.sales import Offer
 from app.ocr.extractor import extract_document_fields
 from app.ocr.pipeline import TesseractOCRProvider
 from app.ocr.rules import evaluate_document_completeness
 from app.permissions.decorators import require_permission
+from app.permissions.policy import has_permission
 from app.reports.builder import render_html_report, render_pdf_report, reports_dir
 from app.schemas.agents import SearchFilters
 from app.schemas.investment import InvestmentInput
 from app.schemas.orchestrator import ResearchRequest
 from app.schemas.valuation import ValuationRequest
 from app.services.dashboards import build_dashboard_payload, export_dashboard_csv
+from app.services.sales import get_customer_waiting_position
 
 portal_bp = Blueprint("portal", __name__)
 
@@ -92,6 +95,26 @@ def dashboard() -> str:
     from app.db.models.geo import City
 
     cities = list(g.db.scalars(select(City).order_by(City.name.asc())).all())
+    can_view_offers = has_permission(g.db, current_user, "offers.view_own")
+    offer_stmt = select(Offer).order_by(Offer.created_at.desc())
+    if can_view_offers and not has_permission(g.db, current_user, "offers.view_all"):
+        offer_stmt = offer_stmt.where(
+            (Offer.submitted_by_user_id == current_user.id) | (Offer.agent_id == current_user.id)
+        )
+    recent_offers = list(g.db.scalars(offer_stmt.limit(10)).all()) if can_view_offers else []
+    recent_offer_props = {}
+    recent_offer_positions = {}
+    if recent_offers:
+        property_ids = {offer.property_id for offer in recent_offers}
+        recent_offer_props = {
+            prop.id: prop for prop in g.db.scalars(select(Property).where(Property.id.in_(property_ids))).all()
+        }
+        for offer in recent_offers:
+            position = get_customer_waiting_position(
+                g.db, property_id=offer.property_id, user_id=offer.submitted_by_user_id
+            )
+            if position is not None:
+                recent_offer_positions[offer.id] = position
     return render_template(
         "portal/dashboard.html",
         coverage=cov,
@@ -102,6 +125,11 @@ def dashboard() -> str:
         cities=cities,
         selected_city_id=city_id,
         selected_type=property_type or "",
+        offers=recent_offers,
+        props_by_id=recent_offer_props,
+        wait_positions=recent_offer_positions,
+        can_respond=has_permission(g.db, current_user, "offers.respond"),
+        can_view_offers=can_view_offers,
     )
 
 
