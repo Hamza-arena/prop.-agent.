@@ -1,48 +1,119 @@
 {% extends "base.html" %}
+{% from "macros/ui.html" import button, icon, page_header, status_badge %}
 {% block title %}Inventory Console — PropAgent AI{% endblock %}
 {% block content %}
-<div class="space-y-6">
-  <h1 class="text-xl font-semibold text-navy">Inventory Lifecycle &amp; Listings</h1>
-  <form method="post" action="{{ url_for('inventory.create_listing') }}" class="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-6 gap-2">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-    <input type="text" name="title" placeholder="Title" required class="sm:col-span-2 px-3 py-1.5 border rounded text-sm" />
-    <select name="area_id" class="px-3 py-1.5 border rounded text-sm">
-      {% for a in areas %}<option value="{{ a.id }}">{{ a.name }} {{ a.phase or '' }}</option>{% endfor %}
-    </select>
-    <input type="text" name="price" placeholder="Price (e.g. 5 crore)" required class="px-3 py-1.5 border rounded text-sm" />
-    <input type="text" name="area_value" placeholder="Area (e.g. 10)" required class="px-3 py-1.5 border rounded text-sm" />
-    <button type="submit" class="bg-navy text-white rounded text-sm font-medium">Create Listing</button>
-  </form>
+<div class="stack-lg">
+  {{ page_header('Inventory Lifecycle & Listings', 'Create property listings with full details and manage lifecycle statuses.', display=True) }}
 
-  <div class="bg-white border border-slate-200 rounded-xl p-4 overflow-x-auto">
-    <table class="w-full text-xs text-left">
-      <thead class="border-b"><tr><th class="py-2 pr-3">ID</th><th class="py-2 pr-3">Title</th><th class="py-2 pr-3">Price</th><th class="py-2 pr-3">Status</th><th class="py-2">Transition</th></tr></thead>
-      <tbody>
-        {% for p in props %}
-        <tr class="border-b border-slate-100">
-          <td class="py-2 pr-3">{{ p.id }}</td>
-          <td class="py-2 pr-3 font-medium text-navy">{{ p.title }}</td>
-          <td class="py-2 pr-3">{{ p.price_pkr }}</td>
-          <td class="py-2 pr-3">{{ p.status }}</td>
-          <td class="py-2">
-            {% if p.status != 'sold' %}
-            <form method="post" action="{{ url_for('inventory.change_status', property_id=p.id) }}" class="inline flex gap-1">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-              <select name="to_status" class="px-2 py-1 border rounded text-xs">
-                <option value="available">available</option>
-                <option value="reserved">reserved</option>
-                <option value="withdrawn">withdrawn</option>
-              </select>
-              <button type="submit" class="px-2 py-1 bg-slate-100 rounded">Set</button>
-            </form>
-            {% else %}
-              <span class="text-slate-400">Locked (Sold)</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  <section class="dashboard-card stack-md">
+    <div class="dashboard-card-heading">
+      <div>
+        <h2>Create New Listing</h2>
+        <p>Enter property details including bedrooms, bathrooms, area, and asking price</p>
+      </div>
+      {{ icon('building') }}
+    </div>
+    <form method="post" action="{{ url_for('inventory.create_listing') }}" class="stack-md">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="grid-3">
+        <div class="field">
+          <label class="field-label" for="inv-title">Title</label>
+          <input id="inv-title" type="text" name="title" placeholder="e.g. 10 Marla House in DHA Phase 5" required class="field-input" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="inv-type">Property Type</label>
+          <select id="inv-type" name="property_type" class="field-input">
+            <option value="house">House</option>
+            <option value="plot">Plot</option>
+            <option value="apartment">Apartment / Flat</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="inv-purpose">Purpose</label>
+          <select id="inv-purpose" name="purpose" class="field-input">
+            <option value="sale">For Sale</option>
+            <option value="rent">For Rent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="inv-price">Price (PKR or e.g. 5 crore)</label>
+          <input id="inv-price" type="text" name="price" placeholder="e.g. 3.5 crore" required class="field-input" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="inv-area">Area Value</label>
+          <input id="inv-area" type="text" name="area_value" placeholder="e.g. 10" required class="field-input" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="inv-unit">Area Unit</label>
+          <select id="inv-unit" name="area_unit" class="field-input">
+            <option value="marla">Marla</option>
+            <option value="kanal">Kanal</option>
+            <option value="sqft">Sq Ft</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="inv-beds">Bedrooms</label>
+          <input id="inv-beds" type="number" min="0" name="bedrooms" placeholder="e.g. 4" class="field-input" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="inv-baths">Bathrooms</label>
+          <input id="inv-baths" type="number" min="0" name="bathrooms" placeholder="e.g. 5" class="field-input" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="inv-area-id">Area (Optional)</label>
+          <select id="inv-area-id" name="area_id" class="field-input">
+            <option value="">Select area...</option>
+            {% for a in areas %}<option value="{{ a.id }}">{{ a.name }} {{ a.phase or '' }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div>
+        {{ button('Create Listing', variant='primary') }}
+      </div>
+    </form>
+  </section>
+
+  <section class="dashboard-card stack-md">
+    <div class="dashboard-card-heading">
+      <div>
+        <h2>Recent Inventory</h2>
+        <p>Latest 100 properties in scope</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>ID</th><th>Title</th><th>Type</th><th>Beds / Baths</th><th class="num">Price (PKR)</th><th>Status</th><th>Transition</th></tr>
+        </thead>
+        <tbody>
+          {% for p in props %}
+          <tr>
+            <td class="num"><a href="{{ url_for('portal.property_detail', property_id=p.id) }}" class="text-link">#{{ p.id }}</a></td>
+            <td><a href="{{ url_for('portal.property_detail', property_id=p.id) }}" class="text-link"><strong>{{ p.title }}</strong></a></td>
+            <td>{{ p.property_type|title }} ({{ p.purpose|title }})</td>
+            <td>{{ p.bedrooms if p.bedrooms is not none else '—' }} / {{ p.bathrooms if p.bathrooms is not none else '—' }}</td>
+            <td class="num">{{ "{:,}".format(p.price_pkr) }}</td>
+            <td>{{ status_badge(p.status) }}</td>
+            <td>
+              {% if p.status != 'sold' %}
+              <form method="post" action="{{ url_for('inventory.change_status', property_id=p.id) }}" class="cluster">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <select name="to_status" class="field-input" style="width: auto; min-height: 32px; padding: 0.25rem 0.5rem;">
+                  <option value="available">available</option>
+                  <option value="reserved">reserved</option>
+                  <option value="withdrawn">withdrawn</option>
+                </select>
+                <button type="submit" class="btn btn-secondary btn-sm">Set</button>
+              </form>
+              {% else %}
+                <span class="field-help">Locked (Sold)</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
 </div>
 {% endblock %}

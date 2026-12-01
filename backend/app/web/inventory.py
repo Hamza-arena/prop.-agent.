@@ -99,6 +99,8 @@ def create_listing() -> WerkzeugResponse:
         original_area_unit=orig_unit,
         area_sqft=sqft,
         price_per_sqft=round(price_pkr / max(sqft, 1.0), 2),
+        bedrooms=request.form.get("bedrooms", type=int),
+        bathrooms=request.form.get("bathrooms", type=int),
         raw_location_text=area_obj.name if area_obj else "Lahore",
         location_confidence=1.0 if area_obj else 0.5,
         completeness_score=0.90,

@@ -123,6 +123,9 @@
     </div>
     <p style="margin: 0; color: var(--ink-2);">
       {{ prop.original_area_value }} {{ prop.original_area_unit }} {{ prop.property_type }}, {{ prop.location_name }}
+      {% if prop.bedrooms is not none or prop.bathrooms is not none %}
+        · {{ prop.bedrooms if prop.bedrooms is not none else '—' }} Beds · {{ prop.bathrooms if prop.bathrooms is not none else '—' }} Baths
+      {% endif %}
     </p>
     {{ price_band(prop.price_formatted, prop.price_formatted, prop.price_formatted, prop.price_formatted, 'medium', 5, 'recently', compact=True) }}
     <div class="cluster">
