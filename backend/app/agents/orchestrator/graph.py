@@ -422,6 +422,7 @@ class PropAgentOrchestrator:
             summary = " ".join(parts) if parts else "Insufficient evidence to answer this query."
             try:
                 import asyncio
+                import threading
 
                 from app.llm.base import LLMMessage
                 from app.llm.factory import get_llm_client
@@ -434,24 +435,33 @@ class PropAgentOrchestrator:
                         "Rewrite this into a concise, helpful real-estate research summary using ONLY the exact numbers above. "
                         "Never claim guaranteed returns or legal verification."
                     )
-                    try:
-                        loop = asyncio.get_running_loop()
-                    except RuntimeError:
-                        loop = None
-                    if loop is None:
-                        llm_resp = asyncio.run(
-                            llm.generate(
-                                [
-                                    LLMMessage(
-                                        role="system",
-                                        content="You are PropAgent AI, a Pakistan real-estate research assistant. Only state verified numbers.",
-                                    ),
-                                    LLMMessage(role="user", content=prompt),
-                                ],
-                                temperature=0.2,
-                                max_tokens=300,
+                    holder: list[Any] = []
+
+                    def _call_llm() -> None:
+                        try:
+                            holder.append(
+                                asyncio.run(
+                                    llm.generate(
+                                        [
+                                            LLMMessage(
+                                                role="system",
+                                                content="You are PropAgent AI, a Pakistan real-estate research assistant. Only state verified numbers.",
+                                            ),
+                                            LLMMessage(role="user", content=prompt),
+                                        ],
+                                        temperature=0.2,
+                                        max_tokens=300,
+                                    )
+                                )
                             )
-                        )
+                        except Exception:
+                            pass
+
+                    t = threading.Thread(target=_call_llm, daemon=True)
+                    t.start()
+                    t.join(timeout=4.0)
+                    if holder:
+                        llm_resp = holder[0]
                         if not llm_resp.is_fallback and llm_resp.content.strip():
                             llm_ver = verify_response(
                                 summary=llm_resp.content.strip(),
