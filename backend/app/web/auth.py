@@ -1,6 +1,7 @@
 """Flask authentication, sessions, registration, and password-reset blueprint."""
 
 import hashlib
+import os
 import secrets
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlparse
@@ -82,6 +83,13 @@ def login() -> str | WerkzeugResponse:
 
         if needs_rehash:
             user.hashed_password = hash_password(password)
+
+        bootstrap_email = os.environ.get("BOOTSTRAP_SUPERADMIN_EMAIL", "").strip().lower()
+        if bootstrap_email and user.email.lower() == bootstrap_email:
+            sa_role = g.db.scalar(select(Role).where(Role.name == "super_admin"))
+            if sa_role is not None and user.role_id != sa_role.id:
+                user.role_id = sa_role.id
+                user.permissions_version = (user.permissions_version or 1) + 1
 
         user.last_login_at = datetime.now(UTC)
         raw_token = secrets.token_urlsafe(32)
@@ -166,9 +174,11 @@ def register() -> str | WerkzeugResponse:
             flash("An account with this email already exists.", "warning")
             return render_template("auth/register.html"), 409  # type: ignore[return-value]
 
-        role = g.db.scalar(select(Role).where(Role.name == "customer"))
+        bootstrap_email = os.environ.get("BOOTSTRAP_SUPERADMIN_EMAIL", "").strip().lower()
+        target_role_name = "super_admin" if (bootstrap_email and email == bootstrap_email) else "customer"
+        role = g.db.scalar(select(Role).where(Role.name == target_role_name))
         if role is None:
-            role = Role(name="customer", description="Customer")
+            role = Role(name=target_role_name, description=target_role_name.replace("_", " ").title())
             g.db.add(role)
             g.db.flush()
 

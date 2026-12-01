@@ -37,7 +37,7 @@ from app.core.disclaimers import (
 from app.core.security import encrypt_bytes
 from app.data_pipeline.coverage import compute_coverage_report
 from app.data_pipeline.freshness import is_stale
-from app.data_pipeline.normalizers import format_pkr
+from app.data_pipeline.normalizers import format_pkr, parse_pkr_amount
 from app.db.models.agents import Report, ResearchSession
 from app.db.models.analytics import CostProfile, InvestmentScenario
 from app.db.models.auth import AuditLog, ConsentRecord, User, UserQuota
@@ -340,18 +340,39 @@ def compare() -> str:
 @portal_bp.route("/simulator", methods=["GET", "POST"])
 @require_permission("ai.investment_sim")
 def simulator() -> str:
+    def _pkr(field: str, fallback: int) -> int:
+        raw = (request.values.get(field) or "").strip()
+        if not raw:
+            return fallback
+        try:
+            return parse_pkr_amount(raw)
+        except ValueError:
+            try:
+                return int(float(raw.replace(",", "")))
+            except ValueError:
+                return fallback
+
+    def _flt(field: str, fallback: float) -> float:
+        raw = (request.values.get(field) or "").strip()
+        if not raw:
+            return fallback
+        try:
+            return float(raw.replace(",", ""))
+        except ValueError:
+            return fallback
+
     defaults = {
-        "purchase_price_pkr": int(request.values.get("purchase_price_pkr", 40_000_000) or 40_000_000),
-        "monthly_rent_pkr": int(request.values.get("monthly_rent_pkr", 180_000) or 180_000),
-        "transaction_cost_pct": float(request.values.get("transaction_cost_pct", 8.0) or 8.0),
-        "renovation_cost_pkr": int(request.values.get("renovation_cost_pkr", 500_000) or 500_000),
-        "annual_maintenance_pkr": int(request.values.get("annual_maintenance_pkr", 120_000) or 120_000),
-        "annual_property_tax_pkr": int(request.values.get("annual_property_tax_pkr", 30_000) or 30_000),
-        "vacancy_rate_pct": float(request.values.get("vacancy_rate_pct", 8.33) or 8.33),
+        "purchase_price_pkr": max(1, _pkr("purchase_price_pkr", 40_000_000)),
+        "monthly_rent_pkr": max(0, _pkr("monthly_rent_pkr", 180_000)),
+        "transaction_cost_pct": max(0.0, _flt("transaction_cost_pct", 8.0)),
+        "renovation_cost_pkr": max(0, _pkr("renovation_cost_pkr", 500_000)),
+        "annual_maintenance_pkr": max(0, _pkr("annual_maintenance_pkr", 120_000)),
+        "annual_property_tax_pkr": max(0, _pkr("annual_property_tax_pkr", 30_000)),
+        "vacancy_rate_pct": max(0.0, _flt("vacancy_rate_pct", 8.33)),
         "use_financing": bool(request.values.get("use_financing")),
-        "down_payment_pct": float(request.values.get("down_payment_pct", 30.0) or 30.0),
-        "annual_interest_rate_pct": float(request.values.get("annual_interest_rate_pct", 18.0) or 18.0),
-        "loan_tenure_years": int(request.values.get("loan_tenure_years", 15) or 15),
+        "down_payment_pct": max(1.0, _flt("down_payment_pct", 30.0)),
+        "annual_interest_rate_pct": max(0.0, _flt("annual_interest_rate_pct", 18.0)),
+        "loan_tenure_years": max(1, int(_flt("loan_tenure_years", 15))),
     }
     params = InvestmentInput(**defaults)  # type: ignore[arg-type]
     sim_res = InvestmentAgent().run(g.db, params=params, trace_id=getattr(g, "trace_id", ""))
