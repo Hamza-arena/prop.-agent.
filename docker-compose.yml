@@ -4,9 +4,9 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-propagent}
       POSTGRES_USER: ${POSTGRES_USER:-propagent}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-propagent_dev_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -18,41 +18,85 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
 
-  web:
+  api:
     build:
       context: ./backend
       dockerfile: Dockerfile
     environment:
       APP_ENV: ${APP_ENV:-development}
-      SECRET_KEY: ${SECRET_KEY:-dev-only-secret-key-change-in-production-32chars}
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-propagent}:${POSTGRES_PASSWORD:-propagent_dev_password}@db:5432/${POSTGRES_DB:-propagent}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-propagent}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-propagent}
       REDIS_URL: redis://redis:6379/0
-      FLASK_APP: wsgi:app
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
     ports:
-      - "5000:5000"
+      - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: sh -c "alembic upgrade head && flask seed-reference && flask --app wsgi:app run --host 0.0.0.0 --port 5000"
+    command: >-
+      sh -c "alembic upgrade head && python -m uvicorn app.main:app
+      --host 0.0.0.0 --port 8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_PROPAGENT_API_URL: ${NEXT_PUBLIC_PROPAGENT_API_URL:-http://localhost:8000}
+    environment:
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  legacy-web:
+    profiles: [legacy]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-propagent}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-propagent}
+      REDIS_URL: redis://redis:6379/0
+      FLASK_APP: wsgi:app
+    ports:
+      - "127.0.0.1:${LEGACY_WEB_PORT:-5000}:5000"
+    depends_on:
+      api:
+        condition: service_healthy
+    command: >-
+      sh -c "flask seed-reference && flask --app wsgi:app run
+      --host 0.0.0.0 --port 5000"
 
   worker:
     build:
       context: ./backend
       dockerfile: Dockerfile
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-propagent}:${POSTGRES_PASSWORD:-propagent_dev_password}@db:5432/${POSTGRES_DB:-propagent}
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-propagent}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-propagent}
       REDIS_URL: redis://redis:6379/0
     depends_on:
-      db:
+      api:
         condition: service_healthy
       redis:
         condition: service_healthy

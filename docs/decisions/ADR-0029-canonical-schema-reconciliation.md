@@ -1,0 +1,12 @@
+# ADR-0029: Reconcile v2.4.3 canonical entities with the existing database
+
+- **Status:** Accepted for implementation under the user's full-authority instruction.
+- **Context:** v2.4.3 defines 45 canonical entities. The current application has 78 registered ORM tables before this work (many additional CRM/sales tables) and only some match the canonical names. Similar concepts (`research_sessions`/`conversations`, `agent_steps`/`agent_tasks`, `audit_log`/`audit_logs`, `property_images`/`property_media`) are not documented aliases. The SRS entity attributes are explicitly illustrative in places, and retention periods remain pending approval.
+- **Options considered:**
+  1. Rename/merge current tables into canonical names and transform rows in one migration. This can converge fastest but risks data loss and breaks current Flask code before API parity.
+  2. Add missing canonical tables and foreign-key links while retaining legacy tables; defer backfill/retirement until field-level, FK, API-use, and downgrade mappings are characterized. **Recommended and selected** to preserve current data and behavior.
+  3. Use compatibility views/ORM aliases over current tables. This avoids copies but does not reconcile materially different semantics or support the documented independent canonical histories.
+- **Decision:** Option 2. Migrations are additive. Existing tables remain intact. Canonical persistence is built from explicit SRS/MASTER attributes; any extra implementation fields are listed in the entity registry and traceability notes. Data backfill and legacy-table retirement require their own reviewed migration plan and tests.
+- **Consequences:** The physical database may temporarily contain more than 45 tables. The registry's 45 count is the canonical entity inventory, not a total physical-table limit. During transition, existing Flask features continue using their current tables until parity and explicit cutover/backfill tests exist.
+- **Known limitations:** Some extension entities are named without complete column definitions in v2.4.3. Implement only fields supported by the source SRS/Master/API requirements; mark unresolved semantics and retention fields as nullable/state-derived rather than fabricating facts or fixed dates.
+- **Verification gate:** Upgrade/downgrade on PostgreSQL 15+ and SQLite test mode, preserve existing data, test constraints/ownership semantics, validate all 45 registry mappings, and keep the four-artifact sync green.

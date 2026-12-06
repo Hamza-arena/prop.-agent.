@@ -4,7 +4,8 @@ import re
 from pathlib import Path
 
 TEMPLATES_DIR = Path(__file__).resolve().parents[1] / "app" / "web" / "templates"
-HEX_RE = re.compile(r"#[0-9a-fA-F]{3,8}\b")
+# Ignore numeric HTML entities such as ``&#10003;``; they are not CSS colours.
+HEX_RE = re.compile(r"(?<!&)#[0-9a-fA-F]{3,8}\b")
 INLINE_STYLE_RE = re.compile(r'\sstyle="[^"]*"')
 INLINE_SCRIPT_RE = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>", re.IGNORECASE)
 INLINE_HANDLER_RE = re.compile(r"\bon(?:change|click|submit|input)=")

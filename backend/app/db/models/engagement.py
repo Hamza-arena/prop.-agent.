@@ -3,20 +3,43 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
+from app.db.models.inventory import BigIdType
 from app.db.types import PortableJSON
 
 
 class SavedProperty(Base, TimestampMixin):
     __tablename__ = "saved_properties"
+    __table_args__ = (
+        Index(
+            "uq_saved_properties_user_property_no_watchlist",
+            "user_id",
+            "property_id",
+            unique=True,
+            sqlite_where=text("watchlist_id IS NULL"),
+            postgresql_where=text("watchlist_id IS NULL"),
+        ),
+        Index(
+            "uq_saved_properties_user_property_watchlist",
+            "user_id",
+            "property_id",
+            "watchlist_id",
+            unique=True,
+            sqlite_where=text("watchlist_id IS NOT NULL"),
+            postgresql_where=text("watchlist_id IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     property_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("properties.id", ondelete="CASCADE"), nullable=False
+    )
+    watchlist_id: Mapped[int | None] = mapped_column(
+        BigIdType, ForeignKey("watchlists.id", ondelete="SET NULL"), nullable=True, index=True
     )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
@@ -89,6 +112,14 @@ class ModelRegistry(Base, TimestampMixin):
     metrics_json: Mapped[dict[str, Any]] = mapped_column(PortableJSON, default=dict, nullable=False)
     artifact_path: Mapped[str] = mapped_column(String(512), nullable=False)
     is_promoted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    training_snapshot: Mapped[dict[str, Any] | None] = mapped_column(PortableJSON, nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(32), default="registered", server_default="registered", nullable=False
+    )
+    public_safe_metadata: Mapped[dict[str, Any]] = mapped_column(
+        PortableJSON, default=dict, server_default=text("'{}'"), nullable=False
+    )
 
 
 class EvalRun(Base, TimestampMixin):

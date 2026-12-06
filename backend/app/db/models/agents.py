@@ -6,6 +6,7 @@ from sqlalchemy import Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
+from app.db.models.inventory import BigIdType
 from app.db.types import PortableJSON
 
 
@@ -29,6 +30,9 @@ class AgentRun(Base, TimestampMixin):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     session_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("research_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    conversation_id: Mapped[int | None] = mapped_column(
+        BigIdType, ForeignKey("conversations.id", ondelete="SET NULL"), nullable=True, index=True
     )
     trace_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -68,6 +72,9 @@ class Report(Base, TimestampMixin):
     )
     session_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("research_sessions.id"), nullable=True
+    )
+    conversation_id: Mapped[int | None] = mapped_column(
+        BigIdType, ForeignKey("conversations.id", ondelete="SET NULL"), nullable=True, index=True
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     format: Mapped[str] = mapped_column(String(16), default="html", nullable=False)

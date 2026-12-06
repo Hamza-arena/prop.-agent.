@@ -108,7 +108,7 @@ def seed_from_csv(csv_path: Path = DEFAULT_CSV_PATH, *, limit: int | None = None
     batch: list[dict[str, object]] = []
     with csv_path.open("r", encoding="utf-8", errors="replace", newline="") as f:
         reader = csv.DictReader(f)
-        for idx, row in enumerate(reader):
+        for row in reader:
             if limit is not None and inserted_total + len(batch) >= limit:
                 break
 
@@ -165,14 +165,14 @@ def seed_from_csv(csv_path: Path = DEFAULT_CSV_PATH, *, limit: int | None = None
 
             if len(batch) >= batch_size:
                 with session_factory() as db:
-                    db.execute(insert(Property.__table__), batch)
+                    db.execute(insert(Property), batch)
                     db.commit()
                 inserted_total += len(batch)
                 batch.clear()
 
     if batch:
         with session_factory() as db:
-            db.execute(insert(Property.__table__), batch)
+            db.execute(insert(Property), batch)
             db.commit()
         inserted_total += len(batch)
 

@@ -34,6 +34,12 @@ class Valuation(Base, MarketProvenanceMixin):
     property_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("properties.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    listing_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("listings.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    model_version_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("model_registry.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     estimate_pkr: Mapped[int] = mapped_column(BigInteger, nullable=False)
     low_pkr: Mapped[int] = mapped_column(BigInteger, nullable=False)
     high_pkr: Mapped[int] = mapped_column(BigInteger, nullable=False)

@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -25,8 +28,12 @@ jobs:
           --health-retries=10
     env:
       DATABASE_URL: postgresql+psycopg://propagent:propagent_test_password@localhost:5432/propagent_test
+      POSTGRES_PASSWORD: propagent_test_password
       APP_ENV: test
       LLM_PROVIDER: none
+      SECRET_KEY: ci-only-secret-key-00000000000000000000000000000000
+      CORS_ORIGINS: http://127.0.0.1:3000,http://localhost:3000
+      NEXT_PUBLIC_PROPAGENT_API_URL: http://127.0.0.1:8000
     defaults:
       run:
         working-directory: backend
@@ -35,20 +42,73 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - name: Install dependencies
         run: |
           pip install --upgrade pip
           pip install -r requirements-dev.txt
           pip install pip-audit bandit
+      - name: Install frontend dependencies
+        working-directory: web
+        run: npm ci
+      - name: Typecheck and build the frontend
+        working-directory: web
+        run: |
+          npm audit --audit-level=high
+          npm run typecheck
+          npm run build
+      - name: Validate Docker Compose configuration
+        run: docker compose -f ../docker-compose.yml config --quiet
       - name: Run database migrations
         run: alembic upgrade head
+      - name: Verify PostgreSQL migration invariants and concurrent writes
+        run: python scripts/verify_v243_postgres.py
+      - name: Smoke test the running API and web preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 >/tmp/propagent-api.log 2>&1 &
+          API_PID=$!
+          (
+            cd ../web
+            PORT=3000 HOSTNAME=127.0.0.1 npm run start
+          ) >/tmp/propagent-web.log 2>&1 &
+          WEB_PID=$!
+          cleanup() {
+            kill "$API_PID" "$WEB_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=false
+          for _ in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8000/ready >/dev/null \
+              && curl -fsS http://127.0.0.1:3000 >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            cat /tmp/propagent-api.log /tmp/propagent-web.log
+            exit 1
+          fi
+          PROPAGENT_API_URL=http://127.0.0.1:8000 \
+            PROPAGENT_WEB_URL=http://127.0.0.1:3000 node ../web/scripts/smoke.mjs
       - name: Lint with ruff
-        run: ruff check app tests eval
+        run: ruff check app tests eval scripts/export_api_contracts.py scripts/verify_v243_postgres.py
       - name: Typecheck with mypy
-        run: mypy app eval
+        run: mypy app eval scripts/export_api_contracts.py scripts/verify_v243_postgres.py
+      - name: Validate PropAgent v2.4.3 spec contracts
+        run: |
+          python ../docs/sync_check.py
+          python ../docs/permission_matrix_test.py
+          python scripts/export_api_contracts.py
       - name: Security scan (bandit & pip-audit)
         run: |
           bandit -r app -ll -q
-          pip-audit || true
+          pip-audit
       - name: Run full test suite (unit, contract, permissions, e2e)
         run: pytest -v

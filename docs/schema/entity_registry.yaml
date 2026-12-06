@@ -1,0 +1,62 @@
+version: 1
+baseline: PropAgent_Aligned_Spec_Package_v2.4.3
+status: generated
+canonical_entities:
+  srs:
+    - users
+    - user_preferences
+    - areas
+    - properties
+    - listings
+    - data_sources
+    - property_media
+    - property_price_history
+    - conversations
+    - messages
+    - agent_runs
+    - agent_tasks
+    - valuations
+    - model_versions
+    - investment_analyses
+    - documents
+    - document_extractions
+    - risk_findings
+    - saved_properties
+    - watchlists
+    - reports
+    - notifications
+    - audit_logs
+  master_spec_extensions:
+    - user_sessions
+    - listing_snapshots
+    - media
+    - data_runs
+    - search_history
+    - agent_executions
+    - property_embeddings
+    - doc_chunks
+    - review_queue
+    - alerts
+    - roles
+    - permissions
+    - role_permissions
+    - user_roles
+    - consent_records
+    - document_access_logs
+    - document_field_corrections
+    - memory_entries
+    - chat_feedback
+    - report_versions
+    - deletion_jobs
+    - deletion_job_artifacts
+aliases:
+  model_registry: model_versions
+  saved_items: saved_properties
+  watchlist_items: saved_properties
+relationships:
+  property_media_to_media: property_media.media_id -> media.id
+unresolved_existing_schema_mappings:
+  - source: backend ORM currently registers 102 tables; all 45 canonical entities resolve by direct name or the documented model_registry alias
+    target: canonical 45-entity registry
+    status: canonical inventory resolved; legacy-table lifecycle remains open
+    note: Additive Phase 0 migrations preserve existing tables. Do not drop, rename, or backfill legacy tables until rows, foreign keys, runtime/API usage, and downgrade behavior have dedicated mappings and tests.

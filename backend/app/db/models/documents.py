@@ -46,3 +46,9 @@ class DocumentExtraction(Base, TimestampMixin):
     field_value: Mapped[str] = mapped_column(Text, nullable=False)
     ocr_confidence: Mapped[float] = mapped_column(Float, nullable=False)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(PortableJSON, default=dict, nullable=False)
+    page_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    bbox_json: Mapped[dict[str, float] | None] = mapped_column(PortableJSON, nullable=True)
+    extraction_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    review_status: Mapped[str] = mapped_column(
+        String(24), default="unreviewed", server_default="unreviewed", nullable=False
+    )

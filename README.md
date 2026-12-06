@@ -1,39 +1,66 @@
-# PropAgent AI — Real-Estate Research & Sales Management Platform
+# PropAgent AI
 
-PropAgent AI is a Flask-based real-estate research, valuation, CRM, and sales management platform built for Pakistan (`PKR` lakh/crore, Marla/Kanal/sq ft, multi-city onboarding).
-
-> **Product Boundaries:** Decision-support only. Valuations are estimates with conformal intervals; listing prices are asking prices; ROI/yield are assumption-based (never guaranteed); document OCR performs Completeness & Red-Flag Extraction only (never legal verification).
+PropAgent AI is a Pakistan real-estate research and sales-management platform. Estimates are ranges, asking prices remain asking prices, and investment results depend on stated assumptions. The interface does not claim legal verification or guaranteed returns.
 
 ## Architecture
-- **Web Application:** Single Flask app (`app.flask_app:create_flask_app`, `app.wsgi:app`) using Jinja2, Tailwind CSS, HTMX, Chart.js, and Leaflet.
-- **Database:** PostgreSQL 16 + `pgvector` (78 registered tables across 8 Alembic migrations; SQLite in-memory supported for unit tests).
-- **Security & RBAC:** Argon2id password hashing, AES-256-GCM field/document encryption, server-side sessions, CSRF protection, rate limiting, and deny-by-default permissions across 4 roles (`super_admin`, `co_admin`, `sales_agent`, `customer`) with Co-Admin scoped overrides.
-- **AI & ML Core:** LangGraph multi-agent orchestrator, deterministic financial calculator, hybrid retrieval (SQL filters + BM25/FTS + embeddings + RRF), XGBoost + split-conformal valuation with SHA-256 artifact verification and `ML_LITE_MODE`.
-- **Sales & CRM:** Property lifecycle state machine (`available -> under_offer -> booked -> sold`), encrypted customer 360, ranked offers & waiting list, atomic booking/sale conversion, installment plans, sequential receipts, voids/refunds, cancellations, and 12-chart role-scoped dashboards.
 
-## Creating the First Admin
-No default admin credentials exist in code, `.env.example`, or seed data. After registering your account via `/register`, promote it safely using the idempotent Flask CLI (or create one interactively via `getpass` with a minimum 12-character password):
+- **API:** Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2 and Alembic (`backend/app.main:app`).
+- **Web:** Next.js 16, React and Tailwind CSS (`web/`).
+- **Data:** PostgreSQL 16 with pgvector; Redis supports background work.
+- **Existing behavior:** The Flask/Jinja application remains available as the optional `legacy-web` Compose profile while API and UI behavior are migrated and checked. Its current health and characterization tests remain in place.
+- **AI/data core:** Existing Python agent, ingestion, retrieval, OCR, reporting and ML modules are retained and extended behind typed contracts.
 
-```bash
-# Local (inside backend/)
-flask --app wsgi:app create-superadmin --email <your-email>
+The v2.4.3 source package is preserved in `docs/spec_package_v2_4_3/`. See [the Phase 0 implementation plan](docs/implementation-plan-phase0-contracts.md) and [API contract notes](docs/API_CONTRACTS.md).
 
-# Docker
-docker compose exec web flask --app wsgi:app create-superadmin --email <your-email>
+## Run the foundation preview
+
+Install Docker Compose, then create a local environment file. The example contains placeholders only; generate unique values before starting the services.
+
+```powershell
+if (Test-Path .env) { throw 'Keep the existing .env and update its values manually.' }
+Copy-Item .env.example .env
+$secret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$dbSecret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$envText = Get-Content .env -Raw
+$envText = $envText.Replace('REPLACE_WITH_RANDOM_SECRET', $secret)
+$envText = $envText.Replace('REPLACE_WITH_RANDOM_DATABASE_PASSWORD', $dbSecret)
+[IO.File]::WriteAllText((Join-Path (Get-Location) '.env'), $envText, [Text.UTF8Encoding]::new($false))
+Remove-Variable secret, dbSecret, envText
+docker compose up --build
 ```
 
-## Quick Verification (Local)
-```bash
-cd backend
-.venv\Scripts\python.exe -m ruff check app tests eval scripts
-.venv\Scripts\python.exe -m mypy app eval
-.venv\Scripts\python.exe scripts/verify_rubric_crud.py
-.venv\Scripts\python.exe -m pytest -v
-.venv\Scripts\python.exe -m eval.run_eval
+Open `http://localhost:3000` for the foundation preview and `http://localhost:8000/docs` for the API health/readiness docs. The preview deliberately contains no sample listings or market metrics. The existing Flask application can be started separately with `docker compose --profile legacy up --build legacy-web`.
+
+The Zameen CSV supplied to the workspace is preserved at `zameen-property-data.csv`. Importing it is a separate data-ingestion step; its source rights and source-registry record must be established before it is used as market data.
+
+## Local checks
+
+```powershell
+Set-Location backend
+.venv\Scripts\pytest.exe -q -p no:cacheprovider
+.venv\Scripts\ruff.exe check app tests eval scripts\export_api_contracts.py scripts\verify_v243_postgres.py
+.venv\Scripts\mypy.exe app eval scripts\export_api_contracts.py scripts\verify_v243_postgres.py
+Set-Location ..\web
+npm ci
+npm run typecheck
+npm run build
 ```
 
-## Documentation
-- [Rubric Compliance Matrix](docs/rubric-compliance.md)
-- [Evaluation Comparison](docs/eval-comparison.md)
-- [Deployment Guide](docs/deployment.md)
-- [Operations Runbook](docs/runbook.md)
+PostgreSQL-specific migration and concurrency verification runs in CI against PostgreSQL 16 with `backend/scripts/verify_v243_postgres.py`.
+
+## Creating the first admin
+
+No default admin account or password is seeded. Use the legacy Flask CLI only while that interface is enabled:
+
+```powershell
+docker compose --profile legacy up -d legacy-web
+docker compose exec legacy-web flask --app wsgi:app create-superadmin --email <your-email>
+```
+
+## Product boundaries
+
+- Valuation is an estimate with a range; a listing price is an asking price.
+- ROI/yield figures are assumption-based and are never guaranteed.
+- OCR supports document completeness and red-flag extraction; it does not prove authenticity.
+- Anomaly scores mean “needs review,” not fraud.
+- Example or empty-state data is labeled “Illustrative — not real market data.”
