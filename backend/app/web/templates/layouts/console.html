@@ -83,6 +83,18 @@
         </div>
       </header>
       <main class="console-main">
+        <div class="srs-stage-ribbon" role="navigation" aria-label="PropAgent AI Intelligence Workflow">
+          <a href="{{ url_for('portal.discover') }}" class="srs-stage-pill{% if request.endpoint == 'portal.discover' %} is-current{% endif %}">SEARCH</a>
+          <span class="srs-stage-dot" aria-hidden="true">•</span>
+          <a href="{{ url_for('portal.assistant') if 'ai.research' in effective_permissions else url_for('portal.discover') }}" class="srs-stage-pill{% if request.endpoint == 'portal.assistant' %} is-current{% endif %}">ANALYZE</a>
+          <span class="srs-stage-dot" aria-hidden="true">•</span>
+          <a href="{{ url_for('portal.simulator') }}" class="srs-stage-pill{% if request.endpoint == 'portal.simulator' %} is-current{% endif %}">EVALUATE</a>
+          <span class="srs-stage-dot" aria-hidden="true">•</span>
+          <a href="{{ url_for('portal.compare') }}" class="srs-stage-pill{% if request.endpoint == 'portal.compare' %} is-current{% endif %}">COMPARE</a>
+          <span class="srs-stage-dot" aria-hidden="true">•</span>
+          <a href="{{ url_for('portal.reports_index') }}" class="srs-stage-pill{% if request.endpoint == 'portal.reports_index' %} is-current{% endif %}">DECIDE</a>
+          <span class="srs-stage-badge">SRS v1.0 • v2.4.3</span>
+        </div>
         {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="stack-sm">{% for category, msg in messages %}{{ alert(msg, category) }}{% endfor %}</div>{% endif %}{% endwith %}
         {% block content %}{% endblock %}
       </main>

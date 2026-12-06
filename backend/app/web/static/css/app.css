@@ -643,3 +643,57 @@ table.data-table tbody tr:hover { background: var(--primary-tint); }
   border-top: 1px solid var(--line);
   background: var(--paper);
 }
+
+/* --- SRS v1.0 Executive Identity Layer --- */
+.srs-stage-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
+  margin-bottom: 1.25rem;
+  background: linear-gradient(90deg, #f0fdf4 0%, #ffffff 65%, #fffbeb 100%);
+  border: 1px solid #d1fae5;
+  border-left: 4px solid #14532d;
+  border-radius: 8px;
+}
+
+.srs-stage-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #14532d;
+  text-decoration: none;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.srs-stage-pill:hover,
+.srs-stage-pill.is-current {
+  background-color: #14532d;
+  color: #ffffff;
+}
+
+.srs-stage-dot {
+  color: #d97706;
+  font-weight: 800;
+}
+
+.srs-stage-badge {
+  margin-left: auto;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #0f5c4d;
+  background: #dcfce7;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid #bbf7d0;
+}
+
+.console-main table thead th {
+  background-color: #14532d;
+  color: #ffffff;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
