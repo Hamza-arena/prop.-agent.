@@ -589,8 +589,8 @@ table.data-table tbody tr:hover { background: var(--primary-tint); }
 
 .floating-chat-wrap {
   position: fixed;
-  right: var(--s-5);
-  bottom: var(--s-5);
+  right: 1.25rem;
+  bottom: 1.25rem;
   z-index: 50;
   display: flex;
   flex-direction: column;
@@ -828,4 +828,39 @@ table.data-table tbody tr:hover { background: var(--primary-tint); }
   border: 1px dashed #cbd5e1;
   border-radius: 10px;
   padding: 1.25rem;
+}
+
+.exec-hero-card {
+  padding: 1.5rem;
+  border-top: 4px solid #14532d;
+  background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+}
+
+.exec-hero-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.exec-hero-sub {
+  color: #475569;
+  max-width: 68ch;
+  margin: 0 0 1rem;
+}
+
+.exec-agent-grid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.exec-card-label {
+  color: #0f172a;
+}
+
+.exec-card-note {
+  color: #475569;
+}
+
+.exec-section-title {
+  margin: 0;
 }

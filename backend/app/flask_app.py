@@ -195,11 +195,6 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
 
     @app.get("/")
     def index() -> str:
-        if getattr(current_user, "is_authenticated", False):
-            role = g.db.get(Role, current_user.role_id)
-            if role and role.name in {"super_admin", "co_admin", "sales_agent"}:
-                return render_template("console/home.html")
-            return render_template("portal/home.html")
         from sqlalchemy import select as _select
 
         from app.data_pipeline.normalizers import format_pkr
@@ -226,6 +221,11 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
             }
             for p in featured_rows
         ]
+        if getattr(current_user, "is_authenticated", False):
+            role = g.db.get(Role, current_user.role_id)
+            if role and role.name in {"super_admin", "co_admin", "sales_agent"}:
+                return render_template("console/home.html")
+            return render_template("portal/home.html", featured_properties=featured_properties)
         return render_template("auth/landing.html", featured_properties=featured_properties)
 
     # Custom error pages
