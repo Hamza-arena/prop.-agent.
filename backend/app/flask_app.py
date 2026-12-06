@@ -200,7 +200,33 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
             if role and role.name in {"super_admin", "co_admin", "sales_agent"}:
                 return render_template("console/home.html")
             return render_template("portal/home.html")
-        return render_template("auth/landing.html")
+        from sqlalchemy import select as _select
+
+        from app.data_pipeline.normalizers import format_pkr
+        from app.db.models.listings import Property as _Property
+
+        featured_rows = list(
+            g.db.scalars(
+                _select(_Property)
+                .where(_Property.is_canonical.is_(True), _Property.status.in_(("available", "active")))
+                .order_by(_Property.last_updated.desc())
+                .limit(6)
+            ).all()
+        )
+        featured_properties = [
+            {
+                "id": p.id,
+                "title": p.title,
+                "purpose": p.purpose,
+                "property_type": p.property_type,
+                "price_formatted": format_pkr(p.price_pkr),
+                "area_text": f"{p.original_area_value:g} {p.original_area_unit}",
+                "location": p.raw_location_text,
+                "bedrooms": p.bedrooms,
+            }
+            for p in featured_rows
+        ]
+        return render_template("auth/landing.html", featured_properties=featured_properties)
 
     # Custom error pages
     for code, title in (

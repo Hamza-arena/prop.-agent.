@@ -697,3 +697,135 @@ table.data-table tbody tr:hover { background: var(--primary-tint); }
   font-weight: 600;
   letter-spacing: 0.02em;
 }
+
+/* --- Executive Landing Page (SRS v1.0) --- */
+.exec-landing {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.landing-ai-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.landing-ai-input {
+  flex: 1 1 280px;
+  min-height: 48px;
+  padding: 0.65rem 1rem;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 0.95rem;
+  color: #0f172a;
+}
+
+.landing-ai-input:focus {
+  outline: none;
+  border-color: #14532d;
+  box-shadow: 0 0 0 3px rgb(20 83 45 / 0.14);
+}
+
+.landing-prompt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.landing-chip {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #14532d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.landing-chip:hover {
+  background: #dcfce7;
+}
+
+.landing-featured {
+  padding-top: 1.5rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.landing-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.landing-property-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 1rem;
+}
+
+.landing-prop-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-top: 3px solid #14532d;
+  border-radius: 10px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.landing-prop-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.landing-prop-area {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.landing-prop-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0.15rem 0 0;
+}
+
+.landing-prop-loc {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin: 0;
+}
+
+.landing-prop-price {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #14532d;
+  font-variant-numeric: tabular-nums;
+  margin-top: auto;
+  padding-top: 0.25rem;
+}
+
+.landing-prop-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+}
+
+.landing-empty-card {
+  background: #f8faf9;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 1.25rem;
+}
