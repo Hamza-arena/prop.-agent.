@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}PropAgent AI{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/figma.css') }}" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <header class="pa-nav">
+    <div class="pa-nav-inner">
+      <a href="{{ url_for('index') }}" class="pa-brand">
+        <span class="pa-brand-mark" aria-hidden="true">&#8962;</span>
+        <span>PropAgent</span>
+        <span class="pa-brand-tag">AI</span>
+      </a>
+
+      <nav class="pa-nav-links" aria-label="Primary navigation">
+        <a href="{{ url_for('index') }}" class="pa-nav-link{% if request.endpoint in ['index', 'portal.discover'] %} is-active{% endif %}">Discover</a>
+        <a href="{{ url_for('ai_search_view') }}" class="pa-nav-link{% if request.endpoint == 'ai_search_view' %} is-active{% endif %}">AI search</a>
+        <a href="{{ url_for('saved_properties_view') }}" class="pa-nav-link{% if request.endpoint == 'saved_properties_view' %} is-active{% endif %}">Saved properties</a>
+      </nav>
+
+      <div class="pa-nav-actions">
+        <span class="pa-city-pill">&#128205; {{ current_city|default('Lahore') }} &#9662;</span>
+        {% if current_user and current_user.is_authenticated %}
+          <span class="pa-nav-link">{{ current_user.full_name }}</span>
+          <form method="post" action="{{ url_for('auth.logout') }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="pa-btn pa-btn-outline">Sign out</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="pa-btn pa-btn-ghost">Sign in</a>
+          <a href="{{ url_for('auth.register') }}" class="pa-btn pa-btn-primary">Get started</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="pa-container">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

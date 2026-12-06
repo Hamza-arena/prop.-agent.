@@ -1,5 +1,0 @@
-{% if current_user.is_authenticated and current_role_name in ['super_admin', 'co_admin', 'sales_agent'] %}
-  {% extends "layouts/console.html" %}
-{% else %}
-  {% extends "layouts/portal.html" %}
-{% endif %}

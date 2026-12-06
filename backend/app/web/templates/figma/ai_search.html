@@ -1,0 +1,149 @@
+{% extends "base_figma.html" %}
+{% block title %}AI search &amp; map &bull; PropAgent AI{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+  <div>
+    <h1 style="font-size:1.75rem; font-weight:800; margin:0 0 0.25rem;">Your search, brought into focus.</h1>
+    <div style="font-size:0.82rem; color:var(--pa-muted);">Lahore / {{ purpose|title }} / AI-assisted property discovery</div>
+  </div>
+  <span class="pa-pilot-badge" style="background:var(--pa-amber-bg); color:var(--pa-amber);">ILLUSTRATIVE RESULTS</span>
+</div>
+
+<form class="pa-filter-strip" method="get" action="{{ url_for('ai_search_view') }}">
+  <select name="purpose" class="pa-filter-pill" onchange="this.form.submit()">
+    <option value="buy" {% if purpose == 'buy' %}selected{% endif %}>Buy</option>
+    <option value="rent" {% if purpose == 'rent' %}selected{% endif %}>Rent</option>
+    <option value="invest" {% if purpose == 'invest' %}selected{% endif %}>Invest</option>
+  </select>
+  <span class="pa-filter-pill">Lahore &#9662;</span>
+  <span class="pa-filter-pill">Up to {{ max_budget }} &#9662;</span>
+  <span class="pa-filter-pill">5 marla &#9662;</span>
+  <a href="{{ url_for('ai_search_view') }}" class="pa-ai-hint" style="margin:0;">Clear all</a>
+</form>
+
+<section class="pa-split-3col" aria-label="AI Search and Map Workspace">
+  <!-- Left: 5-Agent AI Copilot -->
+  <div class="pa-chat-pane">
+    <div style="padding:0.85rem 1rem; border-bottom:1px solid var(--pa-border);">
+      <strong style="font-size:0.92rem;">PropAgent AI</strong>
+      <div style="font-size:0.75rem; color:var(--pa-muted);">Your property research partner &bull; 5 Specialist Agents</div>
+    </div>
+
+    <div id="pa-chat-log" class="pa-chat-messages">
+      <div class="pa-user-bubble">
+        <div style="font-size:0.65rem; font-weight:700; color:var(--pa-muted); margin-bottom:0.2rem;">YOU</div>
+        {{ query_text }}
+      </div>
+
+      <div>
+        <span class="pa-ai-tag">&#10024; AI-GENERATED &bull; 5 AGENTS</span>
+        <div style="font-size:0.92rem; font-weight:700; margin-bottom:0.35rem;">Let's start with your budget.</div>
+        <p style="font-size:0.84rem; color:var(--pa-ink); margin:0 0 0.5rem;">
+          {{ ai_summary }}
+        </p>
+        <div style="font-size:0.74rem; color:var(--pa-emerald); margin-bottom:0.6rem;">&#9873; {{ citations_label }}</div>
+
+        <div class="pa-callout-cream">
+          <strong>Asking price &ne; market value</strong>
+          <div style="color:var(--pa-muted); margin-top:0.15rem;">
+            Valuations are asking-price estimates with calibrated uncertainty ranges. Investment &amp; growth figures are assumption-based, never guaranteed.
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:0.78rem; font-weight:600; margin-bottom:0.4rem;">What matters most to you?</div>
+        <div style="display:flex; flex-direction:column; gap:0.35rem;">
+          <button type="button" class="pa-filter-pill" style="text-align:left; cursor:pointer;" onclick="sendCopilotQuestion('Compare these neighbourhoods for 5-year growth and risk')">Compare these neighbourhoods</button>
+          <button type="button" class="pa-filter-pill" style="text-align:left; cursor:pointer;" onclick="sendCopilotQuestion('Show rental yield and cash flow options instead')">Show rental options instead</button>
+        </div>
+      </div>
+    </div>
+
+    <form class="pa-chat-composer" onsubmit="event.preventDefault(); sendCopilotQuestion(document.getElementById('pa-copilot-input').value);">
+      <input id="pa-copilot-input" type="text" placeholder="Ask about profit, risk, valuation, or budget..." />
+      <button type="submit" class="pa-btn pa-btn-primary">&uarr;</button>
+    </form>
+  </div>
+
+  <!-- Middle: Filtered Properties -->
+  <div class="pa-list-pane">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:0.88rem;">{{ properties|length }} properties to explore</strong>
+      <span style="font-size:0.72rem; color:var(--pa-muted); font-weight:600;">SORT: RELEVANCE &#9662;</span>
+    </div>
+
+    {% for prop in properties %}
+    <article class="pa-mini-card{% if loop.first %} is-selected{% endif %}" data-lat="{{ prop.lat }}" data-lng="{{ prop.lng }}" data-title="{{ prop.location }}">
+      <div class="pa-freshness {{ prop.freshness_class }}">&#9679; {{ prop.freshness_label }}</div>
+      <div class="pa-money" style="margin:0.2rem 0;">
+        <span class="pa-money-price" style="font-size:1.05rem;">{{ prop.price_comma }}</span>
+        <span class="pa-money-tooltip">{{ prop.price_crore }} &bull; {{ prop.price_raw }} PKR</span>
+      </div>
+      <div class="pa-prop-loc">{{ prop.location }}</div>
+      <div class="pa-prop-specs">{{ prop.specs }}</div>
+      <div class="pa-est-box" style="margin-top:0.45rem;">
+        <div class="pa-est-head">
+          <span>ESTIMATED VALUE</span>
+          <span class="pa-conf-pill {{ prop.confidence_class }}">{{ prop.confidence_label }}</span>
+        </div>
+        <strong style="font-size:0.8rem;">{{ prop.est_range }}</strong>
+      </div>
+      <div class="pa-prop-footer" style="margin-top:0.45rem;">
+        <span>&#9873; {{ prop.source_label }} &middot; {{ prop.ref_id }}</span>
+        <span class="pa-unverified-pill">Unverified</span>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <!-- Right: Interactive Leaflet Map -->
+  <div class="pa-map-pane">
+    <div id="pa-leaflet-map"></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const mapProps = {{ properties_json|safe }};
+const map = L.map('pa-leaflet-map').setView([31.4697, 74.3461], 11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+mapProps.forEach(function (p, idx) {
+  const marker = L.marker([p.lat, p.lng]).addTo(map);
+  marker.bindPopup('<strong>' + p.price_comma + '</strong><br/>' + p.location + '<br/><small>' + p.specs + '</small>');
+  if (idx === 0) marker.openPopup();
+});
+
+async function sendCopilotQuestion(text) {
+  const q = (text || '').trim();
+  if (!q) return;
+  const log = document.getElementById('pa-chat-log');
+  const uDiv = document.createElement('div');
+  uDiv.className = 'pa-user-bubble';
+  uDiv.textContent = q;
+  log.appendChild(uDiv);
+  document.getElementById('pa-copilot-input').value = '';
+
+  const res = await fetch('/api/web/ai-search', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token() }}'
+    },
+    body: JSON.stringify({query: q})
+  });
+  const data = await res.json();
+  const aDiv = document.createElement('div');
+  aDiv.innerHTML = '<span class="pa-ai-tag">&#10024; 5-AGENT RESPONSE</span><p style="font-size:0.84rem; margin:0.25rem 0;">' + data.answer + '</p><small style="color:var(--pa-emerald);">' + data.citations + '</small>';
+  log.appendChild(aDiv);
+  log.scrollTop = log.scrollHeight;
+}
+</script>
+{% endblock %}

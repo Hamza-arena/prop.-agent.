@@ -1,32 +1,28 @@
-{% extends "layouts/auth.html" %}
-{% block title %}Sign in | PropAgent AI{% endblock %}
+{% extends "base_figma.html" %}
+{% block title %}Sign in &bull; PropAgent AI{% endblock %}
 {% block content %}
-<div class="auth-split">
-  <section class="auth-pitch">
-    <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> Your property workspace</p>
-    <h1 class="public-title">Welcome <span>back.</span></h1>
-    <p class="public-lede">Sign in to continue your property research and keep track of your decisions.</p>
-    <p class="auth-assurance"><span aria-hidden="true">&#10003;</span> Private account access with secure sessions</p>
-  </section>
-  <section class="auth-form-panel" aria-labelledby="login-title">
-    <p class="summary-index">ACCOUNT ACCESS</p>
-    <h2 id="login-title">Sign in</h2>
-    <p class="auth-form-intro">Enter the email and password for your account.</p>
-    <form method="post" action="{{ url_for('auth.login') }}" class="stack-md">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}" />{% endif %}
-      <div class="field">
-        <label class="field-label" for="login-email">Email address</label>
-        <input class="field-input" id="login-email" name="email" type="email" autocomplete="username" placeholder="you@example.com" value="{{ email|default('') }}" required autofocus />
-      </div>
-      <div class="field">
-        <div class="field-heading"><label class="field-label" for="login-password">Password</label><a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a></div>
-        <input class="field-input" id="login-password" name="password" type="password" autocomplete="current-password" required />
-      </div>
-      <label class="remember-option"><input type="checkbox" name="remember" value="1" /> <span>Keep me signed in</span></label>
-      <button class="btn btn-primary btn-large auth-submit" type="submit">Sign in <span aria-hidden="true">&rarr;</span></button>
-    </form>
-    <p class="auth-register-prompt">New to PropAgent? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
-  </section>
+<div style="max-width:440px; margin:2rem auto; background:#fff; border:1px solid var(--pa-border); border-radius:14px; padding:2rem;">
+  <h1 style="font-size:1.5rem; font-weight:800; margin:0 0 0.35rem;">Sign in to PropAgent AI</h1>
+  <p style="font-size:0.88rem; color:var(--pa-muted); margin:0 0 1.25rem;">Access your saved properties, AI research sessions, and valuation reports.</p>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="pa-callout-cream" style="margin-bottom:1rem;">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+  <form method="post" action="{{ url_for('auth.login') }}" style="display:flex; flex-direction:column; gap:0.9rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div>
+      <label class="pa-search-label" for="email">Email</label>
+      <input id="email" name="email" type="email" required value="{{ email|default('') }}" style="width:100%; padding:0.55rem 0.75rem; border:1px solid var(--pa-border); border-radius:8px;" />
+    </div>
+    <div>
+      <label class="pa-search-label" for="password">Password</label>
+      <input id="password" name="password" type="password" required style="width:100%; padding:0.55rem 0.75rem; border:1px solid var(--pa-border); border-radius:8px;" />
+    </div>
+    <button type="submit" class="pa-btn pa-btn-primary">Sign in &rarr;</button>
+  </form>
+  <p style="font-size:0.82rem; color:var(--pa-muted); margin:1rem 0 0;">
+    New here? <a href="{{ url_for('auth.register') }}" style="color:var(--pa-emerald); font-weight:600;">Create an account</a>
+  </p>
 </div>
 {% endblock %}

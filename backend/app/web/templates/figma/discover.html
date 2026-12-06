@@ -1,0 +1,134 @@
+{% extends "base_figma.html" %}
+{% block title %}Discover &bull; PropAgent AI{% endblock %}
+{% block content %}
+<section class="pa-hero">
+  <div>
+    <div class="pa-pilot-row">
+      <span class="pa-pilot-badge">LAHORE PILOT</span>
+      <span>Local insight. A clearer next move.</span>
+    </div>
+    <h1 class="pa-hero-title">Your next property.<br />A more informed decision.</h1>
+    <p class="pa-hero-sub">Your Personal AI Real Estate Intelligence Platform</p>
+
+    <div class="pa-intent-tabs" role="tablist" aria-label="Search purpose">
+      <button type="button" class="pa-tab is-active" data-purpose-tab="buy">Buy</button>
+      <button type="button" class="pa-tab" data-purpose-tab="rent">Rent</button>
+      <button type="button" class="pa-tab" data-purpose-tab="invest">Invest</button>
+    </div>
+
+    <form class="pa-search-bar" method="get" action="{{ url_for('ai_search_view') }}">
+      <input type="hidden" name="purpose" id="pa-purpose-input" value="buy" />
+      <div class="pa-search-field">
+        <label class="pa-search-label" for="pa-loc-input">Location</label>
+        <input id="pa-loc-input" name="location" class="pa-search-input" placeholder="Area or neighbourhood in Lahore" value="{{ request.args.get('location', '') }}" />
+      </div>
+      <div class="pa-search-field">
+        <label class="pa-search-label" for="pa-budget-input">Max Budget</label>
+        <input id="pa-budget-input" name="max_budget" class="pa-search-input" placeholder="PKR 3,00,00,000" value="{{ request.args.get('max_budget', 'PKR 3,00,00,000') }}" />
+      </div>
+      <button type="submit" class="pa-btn pa-btn-primary">&#128269; Search</button>
+    </form>
+
+    <a href="{{ url_for('ai_search_view', q='Find me a 5 marla home in Lahore under PKR 3,00,00,000') }}" class="pa-ai-hint">
+      Or describe what you want. Let AI sort out the details &rarr;
+    </a>
+  </div>
+
+  <aside class="pa-hero-ai-card" aria-label="AI Copilot quick start">
+    <div class="pa-ai-eyebrow">&#10024; A smarter place to start</div>
+    <div class="pa-ai-prompt-box">
+      Find me a 5 marla home in Lahore under PKR 3,00,00,000.
+    </div>
+    <p class="pa-ai-desc">
+      Tell me your budget, preferred location and whether you're buying, renting or investing.
+    </p>
+    <a href="{{ url_for('ai_search_view', q='Find me a 5 marla home in Lahore under PKR 3,00,00,000') }}" class="pa-btn pa-btn-white">
+      &#10024; Ask PropAgent AI
+    </a>
+    <div class="pa-ai-meta">Source-backed &middot; Price ranges &middot; You stay in control</div>
+  </aside>
+</section>
+
+<section class="pa-trust-strip" aria-labelledby="trust-heading">
+  <h2 id="trust-heading" class="pa-trust-heading">Good decisions start with better questions.</h2>
+  <div class="pa-trust-grid">
+    <div class="pa-trust-item">
+      <span class="pa-trust-num">01</span>
+      <strong>See where answers come from</strong>
+      <p>Source links sit beside AI research, not hidden in the fine print.</p>
+    </div>
+    <div class="pa-trust-item">
+      <span class="pa-trust-num">02</span>
+      <strong>A range, not a promise</strong>
+      <p>Estimates include a range and confidence level. Returns are never guaranteed.</p>
+    </div>
+    <div class="pa-trust-item">
+      <span class="pa-trust-num">03</span>
+      <strong>Know what needs checking</strong>
+      <p>Source reliability and listing freshness help guide your next question.</p>
+    </div>
+  </div>
+  <p class="pa-disclaimer-line">
+    SAMPLE DATASET / P-101 DHA Phase 6 &middot; P-102 Bahria Town &middot; P-103 Johar Town &mdash;
+    Illustrative listings, images, prices and freshness only; not live offers. AI research is not legal certification or financial advice. Verify independently.
+  </p>
+</section>
+
+<section aria-labelledby="offers-heading">
+  <div class="pa-section-head">
+    <h2 id="offers-heading" class="pa-section-title">Property offers</h2>
+    <a href="{{ url_for('ai_search_view') }}" class="pa-ai-hint">View all properties &rarr;</a>
+  </div>
+
+  <div class="pa-cards-grid">
+    {% for prop in properties %}
+    <article class="pa-prop-card">
+      <div class="pa-prop-media">
+        <span class="pa-prop-badge-sale">{{ prop.purpose_badge }}</span>
+        <form method="post" action="{{ url_for('toggle_save_property_view', prop_ref=prop.ref_id) }}" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="pa-prop-heart" aria-label="Save property">&#9825;</button>
+        </form>
+      </div>
+      <div class="pa-prop-body">
+        <div class="pa-freshness {{ prop.freshness_class }}">&#9679; {{ prop.freshness_label }}</div>
+
+        <div class="pa-money">
+          <span class="pa-money-price">{{ prop.price_comma }}</span>
+          <span class="pa-money-tooltip">{{ prop.price_crore }} &bull; {{ prop.price_raw }} PKR</span>
+        </div>
+
+        <div class="pa-prop-loc">{{ prop.location }}</div>
+        <div class="pa-prop-specs">{{ prop.specs }}</div>
+
+        <div class="pa-est-box">
+          <div class="pa-est-head">
+            <span>ESTIMATED VALUE</span>
+            <span class="pa-conf-pill {{ prop.confidence_class }}">{{ prop.confidence_label }}</span>
+          </div>
+          <div class="pa-money">
+            <strong>Est. {{ prop.est_range }}</strong>
+            <span class="pa-money-tooltip">{{ prop.est_crore_range }}</span>
+          </div>
+        </div>
+
+        <div class="pa-prop-footer">
+          <span>&#9873; {{ prop.source_label }} &middot; {{ prop.ref_id }}</span>
+          <span class="pa-unverified-pill">Unverified</span>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<script>
+document.querySelectorAll('[data-purpose-tab]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('[data-purpose-tab]').forEach(function (b) { b.classList.remove('is-active'); });
+    btn.classList.add('is-active');
+    document.getElementById('pa-purpose-input').value = btn.getAttribute('data-purpose-tab');
+  });
+});
+</script>
+{% endblock %}

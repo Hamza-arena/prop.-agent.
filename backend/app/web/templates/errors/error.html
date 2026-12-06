@@ -1,19 +1,10 @@
-{% extends "layouts/auth.html" %}
-{% from "macros/ui.html" import button %}
-{% block title %}{{ code }} — {{ title }}{% endblock %}
+{% extends "base_figma.html" %}
+{% block title %}{{ code }} {{ title }} &bull; PropAgent AI{% endblock %}
 {% block content %}
-<div class="stack-md">
-  <h1>{{ code }} — {{ title }}</h1>
-  <p style="margin: 0; color: var(--ink-2);">
-    {% if code == 401 %}Sign in to view this page.
-    {% elif code == 403 %}Your account does not have permission for this action. Ask your administrator if you need access.
-    {% elif code == 404 %}The page or record you requested could not be found.
-    {% elif code == 429 %}Too many requests were sent in a short window. Wait a moment and try again.
-    {% else %}The request could not be completed. Try again or contact support if the problem continues.{% endif %}
-  </p>
-  <div class="cluster">
-    {{ button('Go home', variant='primary', href=url_for('index')) }}
-    {% if code == 401 %}{{ button('Sign in', variant='secondary', href=url_for('auth.login')) }}{% endif %}
-  </div>
+<div class="pa-trust-strip" style="max-width:560px; margin:2rem auto;">
+  <span class="pa-pilot-badge">{{ code }}</span>
+  <h1 style="margin:0.5rem 0 0.25rem; font-size:1.35rem;">{{ title }}</h1>
+  <p style="color:var(--pa-muted); margin:0 0 1rem;">Return to Discover or open AI search.</p>
+  <a href="{{ url_for('index') }}" class="pa-btn pa-btn-primary">Back to Discover</a>
 </div>
 {% endblock %}

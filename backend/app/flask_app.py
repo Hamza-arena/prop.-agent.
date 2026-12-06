@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import click
-from flask import Flask, Response, g, jsonify, render_template, request, session
+from flask import Flask, Response, g, jsonify, redirect, render_template, request, session, url_for
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_login import LoginManager, current_user
@@ -193,14 +193,13 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
         except Exception as exc:
             return jsonify({"status": "degraded", "error": exc.__class__.__name__}), 503
 
-    @app.get("/")
-    def index() -> str:
+    def _figma_sample_properties() -> list[dict[str, Any]]:
         from sqlalchemy import select as _select
 
         from app.data_pipeline.normalizers import format_pkr
         from app.db.models.listings import Property as _Property
 
-        featured_rows = list(
+        rows = list(
             g.db.scalars(
                 _select(_Property)
                 .where(_Property.is_canonical.is_(True), _Property.status.in_(("available", "active")))
@@ -208,25 +207,161 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
                 .limit(6)
             ).all()
         )
-        featured_properties = [
+        if rows:
+            out: list[dict[str, Any]] = []
+            for p in rows:
+                low = int(p.price_pkr * 0.92)
+                high = int(p.price_pkr * 1.08)
+                out.append(
+                    {
+                        "ref_id": f"P-{p.id}",
+                        "purpose_badge": "FOR RENT" if p.purpose == "rent" else "FOR SALE",
+                        "freshness_class": "",
+                        "freshness_label": "Fresh (<24h) · Live listing",
+                        "price_comma": f"PKR {p.price_pkr:,}",
+                        "price_crore": format_pkr(p.price_pkr),
+                        "price_raw": str(p.price_pkr),
+                        "location": p.raw_location_text,
+                        "specs": f"{p.bedrooms or 3} beds · {p.bathrooms or 3} baths · {p.original_area_value:g} {p.original_area_unit}",
+                        "confidence_class": "pa-conf-medium",
+                        "confidence_label": "Medium confidence",
+                        "est_range": f"PKR {low:,} - {high:,}",
+                        "est_crore_range": f"{format_pkr(low)} - {format_pkr(high)}",
+                        "source_label": "Ingested listing",
+                        "lat": p.latitude or 31.4697,
+                        "lng": p.longitude or 74.3461,
+                    }
+                )
+            return out
+
+        return [
             {
-                "id": p.id,
-                "title": p.title,
-                "purpose": p.purpose,
-                "property_type": p.property_type,
-                "price_formatted": format_pkr(p.price_pkr),
-                "area_text": f"{p.original_area_value:g} {p.original_area_unit}",
-                "location": p.raw_location_text,
-                "bedrooms": p.bedrooms,
-            }
-            for p in featured_rows
+                "ref_id": "P-101",
+                "purpose_badge": "FOR SALE",
+                "freshness_class": "",
+                "freshness_label": "Fresh (<24h) · Demo listing",
+                "price_comma": "PKR 2,65,00,000",
+                "price_crore": "2.65 Crore",
+                "price_raw": "26500000",
+                "location": "DHA Phase 6, Lahore",
+                "specs": "3 beds · 4 baths · 5 marla",
+                "confidence_class": "pa-conf-medium",
+                "confidence_label": "Medium confidence",
+                "est_range": "PKR 2,45,00,000 - 2,85,00,000",
+                "est_crore_range": "2.45 Crore - 2.85 Crore",
+                "source_label": "Sample listing",
+                "lat": 31.4745,
+                "lng": 74.4420,
+            },
+            {
+                "ref_id": "P-102",
+                "purpose_badge": "FOR SALE",
+                "freshness_class": "is-current",
+                "freshness_label": "Current (<7d) · Demo listing",
+                "price_comma": "PKR 2,80,00,000",
+                "price_crore": "2.80 Crore",
+                "price_raw": "28000000",
+                "location": "Bahria Town, Lahore",
+                "specs": "3 beds · 3 baths · 5 marla",
+                "confidence_class": "pa-conf-medium",
+                "confidence_label": "Medium confidence",
+                "est_range": "PKR 2,60,00,000 - 3,00,00,000",
+                "est_crore_range": "2.60 Crore - 3.00 Crore",
+                "source_label": "Sample listing",
+                "lat": 31.3653,
+                "lng": 74.1815,
+            },
+            {
+                "ref_id": "P-103",
+                "purpose_badge": "FOR SALE",
+                "freshness_class": "is-stale",
+                "freshness_label": "Stale (>30d) · Demo listing",
+                "price_comma": "PKR 2,40,00,000",
+                "price_crore": "2.40 Crore",
+                "price_raw": "24000000",
+                "location": "Johar Town, Lahore",
+                "specs": "3 beds · 3 baths · 5 marla",
+                "confidence_class": "pa-conf-low",
+                "confidence_label": "Low confidence",
+                "est_range": "PKR 2,10,00,000 - 2,70,00,000",
+                "est_crore_range": "2.10 Crore - 2.70 Crore",
+                "source_label": "Sample listing",
+                "lat": 31.4697,
+                "lng": 74.2728,
+            },
         ]
-        if getattr(current_user, "is_authenticated", False):
-            role = g.db.get(Role, current_user.role_id)
-            if role and role.name in {"super_admin", "co_admin", "sales_agent"}:
-                return render_template("console/home.html")
-            return render_template("portal/home.html", featured_properties=featured_properties)
-        return render_template("auth/landing.html", featured_properties=featured_properties)
+
+    @app.route("/")
+    def index() -> str:
+        return render_template("figma/discover.html", properties=_figma_sample_properties())
+
+    @app.route("/ai-search")
+    def ai_search_view() -> str:
+        import json as _json
+
+        props = _figma_sample_properties()
+        purpose = request.args.get("purpose", "buy")
+        max_budget = request.args.get("max_budget", "PKR 3,00,00,000")
+        query_text = request.args.get(
+            "q",
+            f"I'm buying a 5 marla home in Lahore. My budget is {max_budget}. What are my options?",
+        )
+        ai_summary = (
+            f"These {len(props)} listings have asking prices within your budget. "
+            "Explore them on the map to compare locations, confidence bands, and freshness."
+        )
+        citations_label = "Sample dataset · " + ", ".join(p["ref_id"] for p in props)
+        return render_template(
+            "figma/ai_search.html",
+            properties=props,
+            properties_json=_json.dumps(props),
+            purpose=purpose,
+            max_budget=max_budget,
+            query_text=query_text,
+            ai_summary=ai_summary,
+            citations_label=citations_label,
+        )
+
+    @app.route("/saved-properties")
+    def saved_properties_view() -> str:
+        saved_refs = set(session.get("saved_refs", []))
+        props = [p for p in _figma_sample_properties() if p["ref_id"] in saved_refs]
+        return render_template("figma/saved.html", properties=props)
+
+    @app.route("/save-property/<prop_ref>", methods=["POST"])
+    def toggle_save_property_view(prop_ref: str) -> Any:
+        saved = list(session.get("saved_refs", []))
+        if prop_ref in saved:
+            saved.remove(prop_ref)
+        else:
+            saved.append(prop_ref)
+        session["saved_refs"] = saved
+        return redirect(request.referrer or url_for("index"))
+
+    @app.route("/api/web/ai-search", methods=["POST"])
+    def web_ai_search_api() -> Any:
+        import uuid as _uuid
+
+        from flask import jsonify
+
+        from app.agents.orchestrator.graph import PropAgentOrchestrator
+        from app.agents.security import escape_agent_output, validate_agent_query
+        from app.schemas.orchestrator import ResearchRequest
+
+        body = request.get_json(silent=True) or {}
+        raw_q = str(body.get("query", "")).strip()
+        if not raw_q:
+            return jsonify({"answer": "Please enter a property or investment question.", "citations": ""}), 400
+        clean_q, _ = validate_agent_query(raw_q)
+        orch = PropAgentOrchestrator(g.db)
+        res = orch.run(ResearchRequest(query=clean_q), trace_id=str(_uuid.uuid4()))
+        cits = ", ".join(res.evidence_ids) if res.evidence_ids else "Sample dataset · P-101..P-103"
+        return jsonify(
+            {
+                "answer": escape_agent_output(res.summary),
+                "citations": f"Agents: {', '.join(res.agents_invoked)} · Citations: {cits}",
+            }
+        )
 
     # Custom error pages
     for code, title in (

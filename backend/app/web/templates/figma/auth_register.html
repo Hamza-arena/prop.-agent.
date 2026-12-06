@@ -1,0 +1,32 @@
+{% extends "base_figma.html" %}
+{% block title %}Get started &bull; PropAgent AI{% endblock %}
+{% block content %}
+<div style="max-width:440px; margin:2rem auto; background:#fff; border:1px solid var(--pa-border); border-radius:14px; padding:2rem;">
+  <h1 style="font-size:1.5rem; font-weight:800; margin:0 0 0.35rem;">Create your PropAgent AI account</h1>
+  <p style="font-size:0.88rem; color:var(--pa-muted); margin:0 0 1.25rem;">Start researching properties with our 5-Agent AI Copilot.</p>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="pa-callout-cream" style="margin-bottom:1rem;">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+  <form method="post" action="{{ url_for('auth.register') }}" style="display:flex; flex-direction:column; gap:0.9rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div>
+      <label class="pa-search-label" for="full_name">Full name</label>
+      <input id="full_name" name="full_name" type="text" required style="width:100%; padding:0.55rem 0.75rem; border:1px solid var(--pa-border); border-radius:8px;" />
+    </div>
+    <div>
+      <label class="pa-search-label" for="email">Email</label>
+      <input id="email" name="email" type="email" required style="width:100%; padding:0.55rem 0.75rem; border:1px solid var(--pa-border); border-radius:8px;" />
+    </div>
+    <div>
+      <label class="pa-search-label" for="password">Password</label>
+      <input id="password" name="password" type="password" required minlength="12" style="width:100%; padding:0.55rem 0.75rem; border:1px solid var(--pa-border); border-radius:8px;" />
+    </div>
+    <button type="submit" class="pa-btn pa-btn-primary">Get started &rarr;</button>
+  </form>
+  <p style="font-size:0.82rem; color:var(--pa-muted); margin:1rem 0 0;">
+    Already have an account? <a href="{{ url_for('auth.login') }}" style="color:var(--pa-emerald); font-weight:600;">Sign in</a>
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base_figma.html" %}
+{% block title %}Saved properties &bull; PropAgent AI{% endblock %}
+{% block content %}
+<div class="pa-section-head" style="margin-top:0;">
+  <div>
+    <h1 class="pa-hero-title" style="font-size:1.75rem;">Saved properties</h1>
+    <p class="pa-hero-sub" style="margin:0;">Your shortlisted properties for comparison, valuation, and AI growth checks.</p>
+  </div>
+  <a href="{{ url_for('ai_search_view') }}" class="pa-btn pa-btn-primary">Explore AI search &rarr;</a>
+</div>
+
+{% if properties %}
+<div class="pa-cards-grid">
+  {% for prop in properties %}
+  <article class="pa-prop-card">
+    <div class="pa-prop-body">
+      <div class="pa-freshness {{ prop.freshness_class }}">&#9679; {{ prop.freshness_label }}</div>
+      <div class="pa-money"><span class="pa-money-price">{{ prop.price_comma }}</span></div>
+      <div class="pa-prop-loc">{{ prop.location }}</div>
+      <div class="pa-prop-specs">{{ prop.specs }}</div>
+      <div class="pa-est-box">
+        <div class="pa-est-head"><span>ESTIMATED VALUE</span><span class="pa-conf-pill {{ prop.confidence_class }}">{{ prop.confidence_label }}</span></div>
+        <strong>Est. {{ prop.est_range }}</strong>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="pa-trust-strip">
+  <strong>No saved properties yet.</strong>
+  <p style="margin:0.35rem 0 0; color:var(--pa-muted);">Click the heart icon on any listing in Discover to save it here.</p>
+</div>
+{% endif %}
+{% endblock %}
