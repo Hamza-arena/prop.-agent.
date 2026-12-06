@@ -19,6 +19,7 @@ from app.api.v2.auth import router as auth_v2_router
 from app.api.v2.chat import router as chat_v2_router
 from app.api.v2.properties import router as properties_v2_router
 from app.api.v2.users import router as users_v2_router
+from app.api.v2.valuation import router as valuation_v2_router
 from app.contracts.responses import HealthResponse, ReadinessResponse
 from app.core.config import Settings, get_settings, validate_production_settings
 from app.db.session import get_engine
@@ -86,6 +87,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     application.include_router(admin_data_v2_router)
     application.include_router(properties_v2_router)
     application.include_router(chat_v2_router)
+    application.include_router(valuation_v2_router)
 
     @application.middleware("http")
     async def attach_trace_id(
