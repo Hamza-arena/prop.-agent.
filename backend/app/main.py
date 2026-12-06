@@ -22,6 +22,7 @@ from app.api.v2.product import router as product_v2_router
 from app.api.v2.properties import router as properties_v2_router
 from app.api.v2.research import router as research_v2_router
 from app.api.v2.risk import router as risk_v2_router
+from app.api.v2.system import router as system_v2_router
 from app.api.v2.users import router as users_v2_router
 from app.api.v2.valuation import router as valuation_v2_router
 from app.contracts.responses import HealthResponse, ReadinessResponse
@@ -96,6 +97,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     application.include_router(research_v2_router)
     application.include_router(risk_v2_router)
     application.include_router(product_v2_router)
+    application.include_router(system_v2_router)
 
     @application.middleware("http")
     async def attach_trace_id(
@@ -105,6 +107,9 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         request.state.trace_id = trace_id
         response = await call_next(request)
         response.headers["X-Trace-ID"] = trace_id
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         return response
 
     @application.get("/health", response_model=HealthResponse, tags=["operations"])
