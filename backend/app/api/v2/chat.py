@@ -41,6 +41,7 @@ from app.db.models.canonical import (
     UserPreference,
 )
 from app.permissions.policy import record_audit
+from app.retrieval.rag import retrieve_and_ground
 
 router = APIRouter(prefix="/api/v1/chat", tags=["Chat"])
 
@@ -340,10 +341,10 @@ def post_message(
             ).all()
         )
 
+    rag_res = retrieve_and_ground(db, query=clean_user_text, top_k=3)
     reply_text = (
-        f"Received query: '{clean_user_text[:120]}'. "
-        f"Active memory items applied: {memory_count}. "
-        "Use /api/v1/properties for hard-filtered listing search."
+        f"{rag_res.answer_text}\n"
+        f"Active memory items applied: {memory_count}."
     )
     assistant_msg = Message(
         conversation_id=conv.id,
@@ -353,6 +354,9 @@ def post_message(
             "trace_id": request.state.trace_id,
             "memory_items_applied": memory_count,
             "estimated_cost_usd": "0.0000",
+            "citations": [c.to_dict() for c in rag_res.citations],
+            "insufficient_evidence": rag_res.insufficient_evidence,
+            "injection_neutralized_count": rag_res.injection_neutralized_count,
         },
     )
     db.add(assistant_msg)
