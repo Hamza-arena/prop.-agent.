@@ -7,12 +7,15 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import UUID, uuid4
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.base import RequestResponseEndpoint
 
+from app.api.v2.auth import router as auth_v2_router
+from app.api.v2.users import router as users_v2_router
 from app.contracts.responses import HealthResponse, ReadinessResponse
 from app.core.config import Settings, get_settings, validate_production_settings
 from app.db.session import get_engine
@@ -54,9 +57,29 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=cfg.cors_origin_list,
         allow_credentials=True,
-        allow_methods=["GET", "HEAD", "OPTIONS"],
-        allow_headers=["Content-Type", "X-Trace-ID"],
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "HEAD", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Trace-ID", "X-CSRF-Token"],
     )
+
+    @application.exception_handler(HTTPException)
+    async def problem_http_exception_handler(
+        request: Request, exc: HTTPException
+    ) -> JSONResponse:
+        trace_id = getattr(request.state, "trace_id", None)
+        return JSONResponse(
+            status_code=exc.status_code,
+            media_type="application/problem+json",
+            content={
+                "type": f"https://httpstatuses.com/{exc.status_code}",
+                "title": "Request Error",
+                "status": exc.status_code,
+                "detail": str(exc.detail),
+                "trace_id": trace_id,
+            },
+        )
+
+    application.include_router(auth_v2_router)
+    application.include_router(users_v2_router)
 
     @application.middleware("http")
     async def attach_trace_id(
