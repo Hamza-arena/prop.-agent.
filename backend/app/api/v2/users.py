@@ -13,8 +13,8 @@ from app.api.v2.deps import (
     require_v2_permission,
     user_public_uuid,
 )
-from app.contracts.requests import ProfilePatchRequest
-from app.contracts.responses import UserProfileResponse
+from app.contracts.requests import ProfilePatchRequest, UserPreferencesPatchRequest
+from app.contracts.responses import UserPreferencesResponse, UserProfileResponse
 from app.core.security import redact_pii
 from app.db.models.canonical import UserPreference
 from app.permissions.policy import record_audit
@@ -88,3 +88,55 @@ def patch_user_profile(
     db.commit()
     db.refresh(user)
     return _build_profile(db, principal)
+
+
+def _to_preferences_response(pref: UserPreference | None) -> UserPreferencesResponse:
+    mode = "buyer"
+    if pref and isinstance(pref.persona_preferences, dict):
+        raw = str(pref.persona_preferences.get("buyer_investor_mode", "buyer"))
+        if raw in {"buyer", "investor", "both"}:
+            mode = raw
+    unit = pref.area_unit if pref and pref.area_unit in {"marla", "kanal", "sq_ft", "sq_yd"} else "marla"
+    return UserPreferencesResponse(
+        preferred_city_id=None,
+        currency="PKR",
+        area_unit=unit,  # type: ignore[arg-type]
+        language="en",
+        buyer_investor_mode=mode,  # type: ignore[arg-type]
+        memory_global_enabled=bool(pref.memory_global_enabled) if pref else False,
+    )
+
+
+@router.get("/preferences", response_model=UserPreferencesResponse)
+def get_user_preferences(
+    principal: SessionPrincipal = Depends(require_v2_permission("preferences:read", _ALL_HUMAN_ROLES)),
+    db: Session = Depends(get_db),
+) -> UserPreferencesResponse:
+    """Return localization and global memory preferences for the authenticated user."""
+    pref = db.scalar(select(UserPreference).where(UserPreference.user_id == principal.user.id))
+    return _to_preferences_response(pref)
+
+
+@router.patch("/preferences", response_model=UserPreferencesResponse)
+def patch_user_preferences(
+    payload: UserPreferencesPatchRequest,
+    principal: SessionPrincipal = Depends(require_v2_permission("preferences:write", _ALL_HUMAN_ROLES)),
+    _: None = Depends(require_csrf),
+    db: Session = Depends(get_db),
+) -> UserPreferencesResponse:
+    """Update localization or global memory toggle for the authenticated user."""
+    pref = db.scalar(select(UserPreference).where(UserPreference.user_id == principal.user.id))
+    if pref is None:
+        pref = UserPreference(user_id=principal.user.id)
+        db.add(pref)
+    if payload.area_unit is not None:
+        pref.area_unit = payload.area_unit
+    if payload.memory_global_enabled is not None:
+        pref.memory_global_enabled = payload.memory_global_enabled
+    if payload.buyer_investor_mode is not None:
+        updated = dict(pref.persona_preferences or {})
+        updated["buyer_investor_mode"] = payload.buyer_investor_mode
+        pref.persona_preferences = updated
+    db.commit()
+    db.refresh(pref)
+    return _to_preferences_response(pref)
