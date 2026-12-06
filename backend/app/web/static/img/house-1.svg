@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" role="img" aria-label="Modern Lahore Residence">
+  <defs><linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#DBEAFE"/><stop offset="100%" stop-color="#F0FDF4"/></linearGradient></defs>
+  <rect width="640" height="380" fill="url(#sky1)"/>
+  <rect y="275" width="640" height="105" fill="#D1FAE5"/>
+  <rect x="95" y="135" width="450" height="150" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="115" y="105" width="240" height="40" rx="4" fill="#0F5C4D"/>
+  <rect x="330" y="120" width="195" height="25" fill="#1E293B"/>
+  <rect x="135" y="165" width="90" height="75" rx="4" fill="#E0F2FE" stroke="#0F5C4D" stroke-width="2"/>
+  <rect x="245" y="165" width="90" height="75" rx="4" fill="#E0F2FE" stroke="#0F5C4D" stroke-width="2"/>
+  <rect x="370" y="175" width="75" height="110" rx="4" fill="#0B3B31"/>
+  <rect x="465" y="165" width="60" height="75" rx="4" fill="#FEF3C7" stroke="#B45309" stroke-width="2"/>
+  <circle cx="70" cy="230" r="36" fill="#15803D"/>
+  <circle cx="575" cy="235" r="32" fill="#15803D"/>
+</svg>

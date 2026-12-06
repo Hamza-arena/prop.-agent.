@@ -17,13 +17,25 @@
       </a>
 
       <nav class="pa-nav-links" aria-label="Primary navigation">
-        <a href="{{ url_for('index') }}" class="pa-nav-link{% if request.endpoint in ['index', 'portal.discover'] %} is-active{% endif %}">Discover</a>
+        <a href="{{ url_for('index') }}" class="pa-nav-link{% if request.endpoint == 'index' %} is-active{% endif %}">Discover</a>
         <a href="{{ url_for('ai_search_view') }}" class="pa-nav-link{% if request.endpoint == 'ai_search_view' %} is-active{% endif %}">AI search</a>
         <a href="{{ url_for('saved_properties_view') }}" class="pa-nav-link{% if request.endpoint == 'saved_properties_view' %} is-active{% endif %}">Saved properties</a>
+        {% if current_user and current_user.is_authenticated %}
+          <a href="{{ url_for('user_dashboard_view') }}" class="pa-nav-link{% if request.endpoint == 'user_dashboard_view' %} is-active{% endif %}">Dashboard</a>
+          {% if is_admin_user|default(false) %}
+            <a href="{{ url_for('admin_dashboard_view') }}" class="pa-nav-link{% if request.endpoint == 'admin_dashboard_view' %} is-active{% endif %}">Admin</a>
+          {% endif %}
+        {% endif %}
       </nav>
 
       <div class="pa-nav-actions">
-        <span class="pa-city-pill">&#128205; {{ current_city|default('Lahore') }} &#9662;</span>
+        <form method="get" action="{{ url_for('ai_search_view') }}" style="margin:0;">
+          <select name="city" class="pa-city-pill" onchange="this.form.submit()" aria-label="Select city">
+            {% for c in ['Lahore', 'Islamabad', 'Karachi'] %}
+              <option value="{{ c }}" {% if active_city|default('Lahore') == c %}selected{% endif %}>&#128205; {{ c }}</option>
+            {% endfor %}
+          </select>
+        </form>
         {% if current_user and current_user.is_authenticated %}
           <span class="pa-nav-link">{{ current_user.full_name }}</span>
           <form method="post" action="{{ url_for('auth.logout') }}" style="margin:0;">

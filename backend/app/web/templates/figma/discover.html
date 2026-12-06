@@ -84,6 +84,7 @@
     {% for prop in properties %}
     <article class="pa-prop-card">
       <div class="pa-prop-media">
+        <img src="{{ prop.image_url }}" alt="{{ prop.location }}" />
         <span class="pa-prop-badge-sale">{{ prop.purpose_badge }}</span>
         <form method="post" action="{{ url_for('toggle_save_property_view', prop_ref=prop.ref_id) }}" style="margin:0;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
@@ -114,7 +115,7 @@
 
         <div class="pa-prop-footer">
           <span>&#9873; {{ prop.source_label }} &middot; {{ prop.ref_id }}</span>
-          <span class="pa-unverified-pill">Unverified</span>
+          <a href="{{ url_for('property_detail_view', prop_ref=prop.ref_id) }}" style="color:var(--pa-emerald); font-weight:600; text-decoration:none;">Analyze &rarr;</a>
         </div>
       </div>
     </article>

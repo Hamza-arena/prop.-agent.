@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" role="img" aria-label="Urban Apartment &amp; Townhouse">
+  <defs><linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EDE9FE"/><stop offset="100%" stop-color="#F8FAF9"/></linearGradient></defs>
+  <rect width="640" height="380" fill="url(#sky3)"/>
+  <rect y="285" width="640" height="95" fill="#DCFCE7"/>
+  <rect x="140" y="85" width="360" height="205" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="140" y="85" width="360" height="28" rx="4" fill="#0F5C4D"/>
+  <rect x="170" y="135" width="75" height="55" rx="3" fill="#DBEAFE" stroke="#1E293B"/>
+  <rect x="282" y="135" width="75" height="55" rx="3" fill="#DBEAFE" stroke="#1E293B"/>
+  <rect x="395" y="135" width="75" height="55" rx="3" fill="#DBEAFE" stroke="#1E293B"/>
+  <rect x="170" y="210" width="75" height="55" rx="3" fill="#FEF3C7" stroke="#B45309"/>
+  <rect x="282" y="210" width="75" height="80" rx="3" fill="#0B3B31"/>
+  <rect x="395" y="210" width="75" height="55" rx="3" fill="#FEF3C7" stroke="#B45309"/>
+</svg>

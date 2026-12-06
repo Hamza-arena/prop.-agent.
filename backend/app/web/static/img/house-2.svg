@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" role="img" aria-label="Contemporary Villa">
+  <defs><linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E0F2FE"/><stop offset="100%" stop-color="#FAF7F0"/></linearGradient></defs>
+  <rect width="640" height="380" fill="url(#sky2)"/>
+  <rect y="280" width="640" height="100" fill="#BBF7D0"/>
+  <polygon points="100,155 320,85 540,155" fill="#0B3B31"/>
+  <rect x="120" y="155" width="400" height="130" fill="#FAF7F0" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="150" y="178" width="85" height="60" rx="3" fill="#BAE6FD" stroke="#0F5C4D" stroke-width="2"/>
+  <rect x="275" y="185" width="90" height="100" rx="3" fill="#B45309"/>
+  <rect x="405" y="178" width="85" height="60" rx="3" fill="#BAE6FD" stroke="#0F5C4D" stroke-width="2"/>
+  <circle cx="565" cy="240" r="34" fill="#0F5C4D"/>
+</svg>

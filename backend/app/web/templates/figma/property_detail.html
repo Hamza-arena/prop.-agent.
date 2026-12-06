@@ -1,0 +1,127 @@
+{% extends "base_figma.html" %}
+{% block title %}{{ prop.location }} &bull; PropAgent AI{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+{% endblock %}
+{% block content %}
+<div style="margin-bottom:1rem;">
+  <a href="{{ url_for('ai_search_view') }}" class="pa-ai-hint" style="margin:0;">&larr; Back to AI search &amp; map</a>
+</div>
+
+<div style="display:grid; grid-template-columns:1.35fr 1fr; gap:1.5rem; align-items:start;">
+  <!-- Left: Photo, Specs, Map, Risk -->
+  <div style="display:flex; flex-direction:column; gap:1.25rem;">
+    <article class="pa-prop-card">
+      <div class="pa-prop-media" style="height:290px;">
+        <img src="{{ prop.image_url }}" alt="{{ prop.location }}" />
+        <span class="pa-prop-badge-sale">{{ prop.purpose_badge }}</span>
+      </div>
+      <div class="pa-prop-body">
+        <div class="pa-freshness {{ prop.freshness_class }}">&#9679; {{ prop.freshness_label }}</div>
+        <h1 style="font-size:1.55rem; font-weight:800; margin:0.2rem 0;">{{ prop.title }}</h1>
+        <div class="pa-money"><span class="pa-money-price" style="font-size:1.5rem;">{{ prop.price_comma }}</span>
+          <span class="pa-money-tooltip">{{ prop.price_crore }} &bull; {{ prop.price_raw }} PKR</span>
+        </div>
+        <div class="pa-prop-loc">{{ prop.location }}</div>
+        <div class="pa-prop-specs">{{ prop.specs }}</div>
+        <div style="display:flex; gap:0.75rem; margin-top:0.75rem;">
+          <a href="{{ url_for('ai_search_view', q='Analyze profit, valuation, rental yield and risk for ' ~ prop.title) }}" class="pa-btn pa-btn-primary">&#10024; Ask 5 AI Agents</a>
+          <form method="post" action="{{ url_for('toggle_save_property_view', prop_ref=prop.ref_id) }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="pa-btn pa-btn-outline">&#9825; Save property</button>
+          </form>
+        </div>
+      </div>
+    </article>
+
+    <section class="pa-prop-card" style="padding:1.1rem;">
+      <h2 style="font-size:1rem; font-weight:700; margin:0 0 0.65rem;">Location Map</h2>
+      <div id="detail-map" style="height:240px; border-radius:10px; overflow:hidden;"></div>
+    </section>
+  </div>
+
+  <!-- Right: ML Valuation + Decimal Investment Simulator + Risk Screening -->
+  <div style="display:flex; flex-direction:column; gap:1.25rem;">
+    <section class="pa-prop-card" style="padding:1.25rem;">
+      <div class="pa-est-head">
+        <strong>ML VALUATION LAB ({{ valuation.model_version }})</strong>
+        <span class="pa-conf-pill pa-conf-medium">{{ valuation.confidence|title }} confidence</span>
+      </div>
+      <div style="font-size:1.35rem; font-weight:800; color:var(--pa-emerald); margin:0.25rem 0;">
+        Est. {{ valuation.estimate_formatted }}
+      </div>
+      <div style="font-size:0.84rem; color:var(--pa-muted);">
+        Calibrated Range: {{ valuation.lower_formatted }} &ndash; {{ valuation.upper_formatted }}
+      </div>
+      <p style="font-size:0.74rem; color:var(--pa-muted); margin:0.6rem 0 0;">
+        Asking-price estimate only; not a certified bank appraisal.
+      </p>
+    </section>
+
+    <section class="pa-prop-card" style="padding:1.25rem;">
+      <h2 style="font-size:1rem; font-weight:700; margin:0 0 0.75rem;">Decimal Investment &amp; Growth Simulator</h2>
+      <form onsubmit="event.preventDefault(); runSimulation();" style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+        <div>
+          <label class="pa-search-label" for="sim-price">Purchase Price (PKR)</label>
+          <input id="sim-price" type="number" value="{{ prop.price_raw }}" style="width:100%; padding:0.45rem; border:1px solid var(--pa-border); border-radius:8px;" />
+        </div>
+        <div>
+          <label class="pa-search-label" for="sim-rent">Est. Monthly Rent (PKR)</label>
+          <input id="sim-rent" type="number" value="{{ default_rent }}" style="width:100%; padding:0.45rem; border:1px solid var(--pa-border); border-radius:8px;" />
+        </div>
+        <div>
+          <label class="pa-search-label" for="sim-tx">Transaction Cost (%)</label>
+          <input id="sim-tx" type="number" step="0.5" value="8.0" style="width:100%; padding:0.45rem; border:1px solid var(--pa-border); border-radius:8px;" />
+        </div>
+        <div>
+          <label class="pa-search-label" for="sim-app">Annual Appreciation (%)</label>
+          <input id="sim-app" type="number" step="0.5" value="8.0" style="width:100%; padding:0.45rem; border:1px solid var(--pa-border); border-radius:8px;" />
+        </div>
+        <button type="submit" class="pa-btn pa-btn-primary" style="grid-column:1/-1;">Calculate Exact Decimal ROI</button>
+      </form>
+      <div id="sim-output" class="pa-callout-cream" style="margin-top:0.75rem;">
+        Gross Yield: <strong>{{ sim_initial.gross_yield_pct }}%</strong> &middot;
+        Net Yield: <strong>{{ sim_initial.net_yield_pct }}%</strong> &middot;
+        Monthly Cash Flow: <strong>PKR {{ sim_initial.monthly_cash_flow_pkr }}</strong>
+      </div>
+    </section>
+
+    <section class="pa-prop-card" style="padding:1.25rem;">
+      <div class="pa-est-head">
+        <strong>RISK SCREENING (T-ANOM-PRICE / T-ANOM-DUP)</strong>
+        <span class="pa-conf-pill pa-conf-medium">{{ risk_status }}</span>
+      </div>
+      <p style="font-size:0.82rem; color:var(--pa-muted); margin:0.4rem 0 0;">
+        {{ risk_note }}
+      </p>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const dmap = L.map('detail-map').setView([{{ prop.lat }}, {{ prop.lng }}], 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(dmap);
+L.marker([{{ prop.lat }}, {{ prop.lng }}]).addTo(dmap).bindPopup('{{ prop.location }}').openPopup();
+
+async function runSimulation() {
+  const res = await fetch('/api/web/simulate', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}'},
+    body: JSON.stringify({
+      purchase_price_pkr: document.getElementById('sim-price').value,
+      monthly_rent_pkr: document.getElementById('sim-rent').value,
+      transaction_cost_pct: document.getElementById('sim-tx').value,
+      annual_appreciation_pct: document.getElementById('sim-app').value
+    })
+  });
+  const d = await res.json();
+  document.getElementById('sim-output').innerHTML =
+    'Gross Yield: <strong>' + d.gross_yield_pct + '%</strong> &middot; ' +
+    'Net Yield: <strong>' + d.net_yield_pct + '%</strong> &middot; ' +
+    'Monthly Cash Flow: <strong>PKR ' + d.monthly_cash_flow_pkr + '</strong> &middot; ' +
+    'CoC ROI: <strong>' + d.cash_on_cash_roi_pct + '%</strong>';
+}
+</script>
+{% endblock %}

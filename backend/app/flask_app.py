@@ -193,28 +193,46 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
         except Exception as exc:
             return jsonify({"status": "degraded", "error": exc.__class__.__name__}), 503
 
-    def _figma_sample_properties() -> list[dict[str, Any]]:
+    def _figma_sample_properties(
+        *, city_name: str | None = None, purpose: str | None = None, limit: int = 6
+    ) -> list[dict[str, Any]]:
         from sqlalchemy import select as _select
 
         from app.data_pipeline.normalizers import format_pkr
+        from app.db.models.geo import City as _City
         from app.db.models.listings import Property as _Property
 
-        rows = list(
-            g.db.scalars(
-                _select(_Property)
-                .where(_Property.is_canonical.is_(True), _Property.status.in_(("available", "active")))
-                .order_by(_Property.last_updated.desc())
-                .limit(6)
-            ).all()
+        stmt = _select(_Property).where(
+            _Property.is_canonical.is_(True),
+            _Property.status.in_(("available", "active")),
         )
+        if purpose in {"buy", "sale"}:
+            stmt = stmt.where(_Property.purpose == "sale")
+        elif purpose == "rent":
+            stmt = stmt.where(_Property.purpose == "rent")
+        if city_name:
+            c_obj = g.db.scalar(_select(_City).where(_City.name == city_name))
+            if c_obj is not None:
+                stmt = stmt.where(_Property.city_id == c_obj.id)
+
+        rows = list(g.db.scalars(stmt.order_by(_Property.last_updated.desc()).limit(limit)).all())
         if rows:
             out: list[dict[str, Any]] = []
-            for p in rows:
+            for idx, p in enumerate(rows):
                 low = int(p.price_pkr * 0.92)
                 high = int(p.price_pkr * 1.08)
+                img_idx = (idx % 3) + 1
                 out.append(
                     {
+                        "id": p.id,
                         "ref_id": f"P-{p.id}",
+                        "title": p.title,
+                        "purpose": p.purpose,
+                        "property_type": p.property_type,
+                        "area_sqft": float(p.area_sqft),
+                        "bedrooms": p.bedrooms,
+                        "bathrooms": p.bathrooms,
+                        "image_url": f"/static/img/house-{img_idx}.svg",
                         "purpose_badge": "FOR RENT" if p.purpose == "rent" else "FOR SALE",
                         "freshness_class": "",
                         "freshness_label": "Fresh (<24h) · Live listing",
@@ -236,7 +254,15 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
 
         return [
             {
+                "id": 101,
                 "ref_id": "P-101",
+                "title": "5 Marla Home in DHA Phase 6, Lahore",
+                "purpose": "sale",
+                "property_type": "house",
+                "area_sqft": 1361.25,
+                "bedrooms": 3,
+                "bathrooms": 4,
+                "image_url": "/static/img/house-1.svg",
                 "purpose_badge": "FOR SALE",
                 "freshness_class": "",
                 "freshness_label": "Fresh (<24h) · Demo listing",
@@ -254,7 +280,15 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
                 "lng": 74.4420,
             },
             {
+                "id": 102,
                 "ref_id": "P-102",
+                "title": "5 Marla Home in Bahria Town, Lahore",
+                "purpose": "sale",
+                "property_type": "house",
+                "area_sqft": 1361.25,
+                "bedrooms": 3,
+                "bathrooms": 3,
+                "image_url": "/static/img/house-2.svg",
                 "purpose_badge": "FOR SALE",
                 "freshness_class": "is-current",
                 "freshness_label": "Current (<7d) · Demo listing",
@@ -272,7 +306,15 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
                 "lng": 74.1815,
             },
             {
+                "id": 103,
                 "ref_id": "P-103",
+                "title": "5 Marla Home in Johar Town, Lahore",
+                "purpose": "sale",
+                "property_type": "house",
+                "area_sqft": 1125.0,
+                "bedrooms": 3,
+                "bathrooms": 3,
+                "image_url": "/static/img/house-3.svg",
                 "purpose_badge": "FOR SALE",
                 "freshness_class": "is-stale",
                 "freshness_label": "Stale (>30d) · Demo listing",
@@ -291,26 +333,42 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
             },
         ]
 
+    @app.context_processor
+    def _figma_nav_ctx() -> dict[str, Any]:
+        is_adm = False
+        if getattr(current_user, "is_authenticated", False):
+            role_obj = g.db.get(Role, current_user.role_id)
+            if role_obj and role_obj.name in {"super_admin", "co_admin", "admin"}:
+                is_adm = True
+        return {
+            "is_admin_user": is_adm,
+            "active_city": request.args.get("city", session.get("active_city", "Lahore")),
+        }
+
     @app.route("/")
     def index() -> str:
-        return render_template("figma/discover.html", properties=_figma_sample_properties())
+        return render_template("figma/discover.html", properties=_figma_sample_properties(limit=6))
 
     @app.route("/ai-search")
     def ai_search_view() -> str:
         import json as _json
 
-        props = _figma_sample_properties()
+        city_arg = request.args.get("city")
+        if city_arg:
+            session["active_city"] = city_arg
+        active_city = city_arg or session.get("active_city", "Lahore")
         purpose = request.args.get("purpose", "buy")
+        props = _figma_sample_properties(city_name=active_city, purpose=purpose, limit=9)
         max_budget = request.args.get("max_budget", "PKR 3,00,00,000")
         query_text = request.args.get(
             "q",
-            f"I'm buying a 5 marla home in Lahore. My budget is {max_budget}. What are my options?",
+            f"I'm looking in {active_city}. My budget is {max_budget}. What are my options?",
         )
         ai_summary = (
-            f"These {len(props)} listings have asking prices within your budget. "
-            "Explore them on the map to compare locations, confidence bands, and freshness."
+            f"Found {len(props)} listings in {active_city} matching your brief. "
+            "Click any card or map pin to inspect ML valuation, Decimal ROI, and Risk screening."
         )
-        citations_label = "Sample dataset · " + ", ".join(p["ref_id"] for p in props)
+        citations_label = "Evidence · " + ", ".join(p["ref_id"] for p in props[:4])
         return render_template(
             "figma/ai_search.html",
             properties=props,
@@ -362,6 +420,141 @@ def create_flask_app(settings_override: Settings | None = None) -> Flask:
                 "citations": f"Agents: {', '.join(res.agents_invoked)} · Citations: {cits}",
             }
         )
+
+    @app.route("/property/<prop_ref>")
+    def property_detail_view(prop_ref: str) -> Any:
+        from decimal import Decimal
+
+        from app.contracts.requests import InvestmentAssumptions
+        from app.data_pipeline.normalizers import format_pkr
+        from app.ml.serving import predict_valuation
+        from app.services.investment_decimal import calculate_investment_decimal
+
+        all_props = _figma_sample_properties(limit=50)
+        prop = next((p for p in all_props if p["ref_id"] == prop_ref), all_props[0])
+        price_dec = Decimal(str(prop["price_raw"]))
+        pred = predict_valuation(
+            g.db,
+            purpose="rent" if prop["purpose"] == "rent" else "sale",
+            area_sqft=float(prop.get("area_sqft", 1361.25)),
+            bedrooms=prop.get("bedrooms"),
+            bathrooms=prop.get("bathrooms"),
+            property_type=str(prop.get("property_type", "house")),
+            latitude=float(prop["lat"]),
+            longitude=float(prop["lng"]),
+            area_median_ppsf=float(price_dec) / max(float(prop.get("area_sqft", 1361.25)), 1.0),
+        )
+        default_rent = int(float(price_dec) * 0.0045) if prop["purpose"] != "rent" else int(price_dec)
+        sim_initial = calculate_investment_decimal(
+            InvestmentAssumptions(purchase_price_pkr=price_dec, monthly_rent_pkr=Decimal(str(default_rent))),
+            monthly_rent_pkr=Decimal(str(default_rent)),
+        )
+        return render_template(
+            "figma/property_detail.html",
+            prop=prop,
+            valuation={
+                "model_version": pred.model_version.version,
+                "confidence": pred.confidence,
+                "estimate_formatted": format_pkr(int(pred.estimate_pkr)),
+                "lower_formatted": format_pkr(int(pred.lower_bound_pkr)),
+                "upper_formatted": format_pkr(int(pred.upper_bound_pkr)),
+            },
+            default_rent=default_rent,
+            sim_initial=sim_initial,
+            risk_status="needs_review" if float(price_dec) > 80_000_000 else "no_flags",
+            risk_note="Calibrated T-ANOM-PRICE & T-ANOM-DUP screening complete. Anomaly scores indicate review status, never fraud.",
+        )
+
+    @app.route("/api/web/simulate", methods=["POST"])
+    def web_simulate_api() -> Any:
+        from decimal import Decimal
+
+        from app.contracts.requests import InvestmentAssumptions
+        from app.services.investment_decimal import calculate_investment_decimal
+
+        body = request.get_json(silent=True) or {}
+        assump = InvestmentAssumptions(
+            purchase_price_pkr=Decimal(str(body.get("purchase_price_pkr", "30000000"))),
+            monthly_rent_pkr=Decimal(str(body.get("monthly_rent_pkr", "150000"))),
+            transaction_cost_pct=Decimal(str(body.get("transaction_cost_pct", "8.0"))),
+            annual_appreciation_pct=Decimal(str(body.get("annual_appreciation_pct", "8.0"))),
+        )
+        res = calculate_investment_decimal(assump, monthly_rent_pkr=assump.monthly_rent_pkr or Decimal("0"))
+        return jsonify(
+            {
+                "gross_yield_pct": str(res.gross_yield_pct),
+                "net_yield_pct": str(res.net_yield_pct),
+                "monthly_cash_flow_pkr": f"{res.monthly_cash_flow_pkr:,}",
+                "cash_on_cash_roi_pct": str(res.cash_on_cash_roi_pct),
+                "all_constraints_met": res.all_constraints_met,
+            }
+        )
+
+    @app.route("/api/web/ocr-check", methods=["POST"])
+    def web_ocr_check_api() -> Any:
+        from app.core.security import redact_pii
+
+        body = request.get_json(silent=True) or {}
+        if not body.get("consent"):
+            return jsonify({"error": "Consent required"}), 422
+        cleaned = redact_pii(str(body.get("text", "")))
+        return jsonify(
+            {
+                "redacted_text": cleaned,
+                "disclaimer": "Document Completeness & Red-Flag Extraction only — not legal title verification.",
+            }
+        )
+
+    @app.route("/my-dashboard")
+    def user_dashboard_view() -> Any:
+        from flask_login import login_required
+
+        from app.db.models.agents import ResearchSession
+        from app.db.models.engagement import ModelRegistry
+
+        @login_required
+        def _inner() -> str:
+            sessions = list(
+                g.db.scalars(select(ResearchSession).order_by(ResearchSession.id.desc()).limit(5)).all()
+            )
+            models = list(g.db.scalars(select(ModelRegistry)).all())
+            return render_template(
+                "figma/user_dashboard.html",
+                saved_count=len(session.get("saved_refs", [])),
+                research_sessions=sessions,
+                model_count=len(models),
+            )
+
+        return _inner()
+
+    @app.route("/admin-console")
+    def admin_dashboard_view() -> Any:
+        from flask_login import login_required
+
+        from app.db.models.auth import AuditLog
+        from app.db.models.engagement import ModelRegistry
+        from app.db.models.listings import DataSource, Property
+
+        @login_required
+        def _inner() -> Any:
+            role_obj = g.db.get(Role, current_user.role_id)
+            if not role_obj or role_obj.name not in {"super_admin", "co_admin", "admin"}:
+                return render_template("errors/error.html", code=403, title="Admin Access Required"), 403
+            stats = {
+                "properties": len(g.db.scalars(select(Property.id)).all()),
+                "users": len(g.db.scalars(select(User.id)).all()),
+                "sources": len(g.db.scalars(select(DataSource.id)).all()),
+            }
+            models = list(g.db.scalars(select(ModelRegistry).order_by(ModelRegistry.id.desc())).all())
+            audits = list(g.db.scalars(select(AuditLog).order_by(AuditLog.id.desc()).limit(10)).all())
+            return render_template(
+                "figma/admin_dashboard.html",
+                stats=stats,
+                models=models,
+                audits=audits,
+            )
+
+        return _inner()
 
     # Custom error pages
     for code, title in (

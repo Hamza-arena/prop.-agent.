@@ -1,0 +1,78 @@
+{% extends "base_figma.html" %}
+{% block title %}User Dashboard &bull; PropAgent AI{% endblock %}
+{% block content %}
+<div class="pa-section-head" style="margin-top:0;">
+  <div>
+    <h1 class="pa-hero-title" style="font-size:1.75rem;">Welcome back, {{ current_user.full_name }}</h1>
+    <p class="pa-hero-sub" style="margin:0;">Your personal real estate research, saved listings, AI sessions, and document screening.</p>
+  </div>
+  <a href="{{ url_for('ai_search_view') }}" class="pa-btn pa-btn-primary">&#10024; New 5-Agent Search</a>
+</div>
+
+<div class="pa-trust-grid" style="margin-bottom:1.5rem;">
+  <div class="pa-prop-card" style="padding:1.1rem;">
+    <span class="pa-search-label">Saved Properties</span>
+    <strong style="font-size:1.6rem; color:var(--pa-emerald);">{{ saved_count }}</strong>
+    <a href="{{ url_for('saved_properties_view') }}" class="pa-ai-hint">View saved &rarr;</a>
+  </div>
+  <div class="pa-prop-card" style="padding:1.1rem;">
+    <span class="pa-search-label">AI Research Sessions</span>
+    <strong style="font-size:1.6rem; color:var(--pa-emerald);">{{ research_sessions|length }}</strong>
+    <a href="{{ url_for('ai_search_view') }}" class="pa-ai-hint">Ask PropAgent AI &rarr;</a>
+  </div>
+  <div class="pa-prop-card" style="padding:1.1rem;">
+    <span class="pa-search-label">Active ML Models</span>
+    <strong style="font-size:1.6rem; color:var(--pa-emerald);">{{ model_count }}</strong>
+    <span style="font-size:0.78rem; color:var(--pa-muted);">Sale, Rent &amp; Anomaly active</span>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem;">
+  <section class="pa-prop-card" style="padding:1.25rem;">
+    <h2 style="font-size:1rem; font-weight:700; margin:0 0 0.75rem;">Recent AI Research History</h2>
+    {% if research_sessions %}
+      <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:0.5rem;">
+        {% for rs in research_sessions %}
+          <li style="padding:0.55rem 0.75rem; background:var(--pa-surface-soft); border-radius:8px; font-size:0.84rem;">
+            <strong>{{ rs.query_text[:90] }}</strong>
+            <div style="font-size:0.72rem; color:var(--pa-muted);">Status: {{ rs.status }}</div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p style="font-size:0.85rem; color:var(--pa-muted);">No AI research sessions yet. Try asking PropAgent AI from Discover or AI Search.</p>
+    {% endif %}
+  </section>
+
+  <section class="pa-prop-card" style="padding:1.25rem;">
+    <h2 style="font-size:1rem; font-weight:700; margin:0 0 0.5rem;">Document Completeness &amp; CNIC Masking Check</h2>
+    <p style="font-size:0.78rem; color:var(--pa-muted); margin:0 0 0.75rem;">
+      Extracts red flags and masks CNIC/phone numbers automatically. Not legal title verification.
+    </p>
+    <form onsubmit="event.preventDefault(); runOcrPreview();" style="display:flex; flex-direction:column; gap:0.6rem;">
+      <textarea id="ocr-raw-text" rows="3" placeholder="Paste sample fard/allotment text with CNIC (e.g. 35202-1234567-1)..." style="width:100%; padding:0.55rem; border:1px solid var(--pa-border); border-radius:8px;"></textarea>
+      <label style="font-size:0.78rem; display:flex; align-items:center; gap:0.4rem;">
+        <input type="checkbox" id="ocr-consent" checked required /> I consent to automated Document Completeness &amp; Red-Flag Extraction.
+      </label>
+      <button type="submit" class="pa-btn pa-btn-primary">Run CNIC-Masked Check</button>
+    </form>
+    <div id="ocr-result" class="pa-callout-cream" style="margin-top:0.75rem; display:none;"></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function runOcrPreview() {
+  const txt = document.getElementById('ocr-raw-text').value;
+  const res = await fetch('/api/web/ocr-check', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}'},
+    body: JSON.stringify({text: txt, consent: document.getElementById('ocr-consent').checked})
+  });
+  const d = await res.json();
+  const box = document.getElementById('ocr-result');
+  box.style.display = 'block';
+  box.innerHTML = '<strong>Masked Output:</strong> ' + d.redacted_text + '<br/><small>' + d.disclaimer + '</small>';
+}
+</script>
+{% endblock %}
