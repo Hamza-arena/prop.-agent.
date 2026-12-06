@@ -18,6 +18,7 @@ from app.api.v2.admin_data import router as admin_data_v2_router
 from app.api.v2.auth import router as auth_v2_router
 from app.api.v2.chat import router as chat_v2_router
 from app.api.v2.investment import router as investment_v2_router
+from app.api.v2.product import router as product_v2_router
 from app.api.v2.properties import router as properties_v2_router
 from app.api.v2.research import router as research_v2_router
 from app.api.v2.risk import router as risk_v2_router
@@ -94,6 +95,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     application.include_router(investment_v2_router)
     application.include_router(research_v2_router)
     application.include_router(risk_v2_router)
+    application.include_router(product_v2_router)
 
     @application.middleware("http")
     async def attach_trace_id(
