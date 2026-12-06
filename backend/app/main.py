@@ -17,6 +17,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 from app.api.v2.admin_data import router as admin_data_v2_router
 from app.api.v2.auth import router as auth_v2_router
 from app.api.v2.chat import router as chat_v2_router
+from app.api.v2.investment import router as investment_v2_router
 from app.api.v2.properties import router as properties_v2_router
 from app.api.v2.users import router as users_v2_router
 from app.api.v2.valuation import router as valuation_v2_router
@@ -88,6 +89,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     application.include_router(properties_v2_router)
     application.include_router(chat_v2_router)
     application.include_router(valuation_v2_router)
+    application.include_router(investment_v2_router)
 
     @application.middleware("http")
     async def attach_trace_id(
