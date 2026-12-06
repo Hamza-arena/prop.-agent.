@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import select
@@ -19,8 +20,10 @@ from app.data_pipeline.normalizers import (
 )
 from app.data_pipeline.outliers import screen_price_outliers
 from app.data_pipeline.validation import validate_raw_listing
+from app.db.models.canonical import PropertyPriceHistory
 from app.db.models.engagement import ReviewQueue
 from app.db.models.geo import Area, AreaUnitDefinition, City, CitySetting, Location, LocationAlias
+from app.db.models.inventory import Listing
 from app.db.models.listings import DataSource, IngestionJob, ListingSnapshot, Property, RawListing
 from app.geo.geocoder import geocode_with_spec
 from app.geo.resolver import LocationResolver, normalize_location_text
@@ -123,6 +126,9 @@ def ingest_listings(
     is_synthetic: bool = False,
 ) -> IngestionJob:
     """Run the full ingestion pipeline on a batch of raw listing payloads."""
+    if not source.is_enabled or not source.terms_acknowledged:
+        raise ValueError(f"Data source '{source.name}' is disabled or lacks terms acknowledgement.")
+
     loc_resolver = resolver or LocationResolver.from_db(db)
     loc_map = ensure_canonical_locations(db, loc_resolver)
     area_map = {a.canonical_code: a for a in db.scalars(select(Area)).all()}
@@ -232,6 +238,43 @@ def ingest_listings(
                 observed_at=observed_at,
                 price_pkr=price_pkr,
                 status="active",
+            )
+        )
+
+        ext_id = str(raw["external_id"]) if raw.get("external_id") else f"prop-{prop.id}"
+        listing_row = db.scalar(
+            select(Listing).where(
+                Listing.source_id == source.id,
+                Listing.external_listing_id == ext_id,
+            )
+        )
+        if listing_row is None:
+            listing_row = Listing(
+                property_id=prop.id,
+                source_id=source.id,
+                external_listing_id=ext_id,
+                title=prop.title,
+                asking_price=Decimal(price_pkr),
+                currency="PKR",
+                status="active",
+                source_url=str(raw["source_url"])[:2048] if raw.get("source_url") else None,
+                fetched_at=now,
+                updated_at=observed_at,
+            )
+            db.add(listing_row)
+            db.flush()
+        else:
+            listing_row.asking_price = Decimal(price_pkr)
+            listing_row.fetched_at = now
+            listing_row.updated_at = observed_at
+
+        db.add(
+            PropertyPriceHistory(
+                listing_id=listing_row.id,
+                observed_price=Decimal(price_pkr),
+                currency="PKR",
+                observed_at=observed_at,
+                source_event_id=f"job:{job.id}",
             )
         )
 

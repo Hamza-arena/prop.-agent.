@@ -14,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.base import RequestResponseEndpoint
 
+from app.api.v2.admin_data import router as admin_data_v2_router
 from app.api.v2.auth import router as auth_v2_router
 from app.api.v2.users import router as users_v2_router
 from app.contracts.responses import HealthResponse, ReadinessResponse
@@ -80,6 +81,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
 
     application.include_router(auth_v2_router)
     application.include_router(users_v2_router)
+    application.include_router(admin_data_v2_router)
 
     @application.middleware("http")
     async def attach_trace_id(

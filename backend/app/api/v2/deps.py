@@ -66,6 +66,8 @@ CANONICAL_ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "users:me:read",
             "users:me:write",
             "properties:read",
+            "data_source:read",
+            "ingestion:read",
             "documents:review_limited",
             "risk:review",
         }
@@ -75,6 +77,9 @@ CANONICAL_ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "auth:session",
             "users:me:read",
             "users:me:write",
+            "data_source:read",
+            "ingestion:read",
+            "ingestion:write",
             "models:read",
             "models:operate",
             "ingestion:run",
