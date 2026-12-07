@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Admin Console &bull; PropAgent AI{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/figma.css') }}" />
+  <style>
+    .adm-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+    .adm-rail { background: #0B3B31; color: #fff; padding: 1.25rem 1rem; display: flex; flex-direction: column; gap: 0.4rem; }
+    .adm-brand { font-size: 1.05rem; font-weight: 800; color: #fff; text-decoration: none; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; }
+    .adm-link { color: #D1FAE5; text-decoration: none; padding: 0.55rem 0.75rem; border-radius: 8px; font-size: 0.86rem; font-weight: 500; }
+    .adm-link:hover, .adm-link.is-active { background: rgb(255 255 255 / 0.12); color: #fff; }
+    .adm-main { padding: 1.75rem 2rem; background: #F8FAF9; }
+    .adm-topbar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid #E5E7EB; }
+    @media (max-width: 900px) { .adm-shell { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="adm-shell">
+    <aside class="adm-rail" aria-label="Admin Navigation">
+      <a href="{{ url_for('admin_dashboard_view') }}" class="adm-brand">
+        <span class="pa-brand-mark" style="background:#15803D;">A</span>
+        <span>PropAgent Admin</span>
+      </a>
+      <a href="#overview" class="adm-link is-active">Overview &amp; KPIs</a>
+      <a href="#models" class="adm-link">ML Model Registry</a>
+      <a href="#sources" class="adm-link">Data Sources &amp; CSV</a>
+      <a href="#audit" class="adm-link">Audit Log</a>
+      <div style="margin-top:auto; padding-top:1rem; border-top:1px solid rgb(255 255 255 / 0.14); display:flex; flex-direction:column; gap:0.5rem;">
+        <a href="{{ url_for('index') }}" class="adm-link">View Public Site &rarr;</a>
+        <form method="post" action="{{ url_for('auth.logout') }}" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="pa-btn pa-btn-white" style="width:100%;">Sign out</button>
+        </form>
+      </div>
+    </aside>
+    <main class="adm-main">
+      <div class="adm-topbar">
+        <div>
+          <span class="pa-pilot-badge">ADMINISTRATION</span>
+          <strong style="margin-left:0.5rem;">{{ current_user.full_name }}</strong>
+        </div>
+        <span style="font-size:0.8rem; color:#6B7280;">Role: Super Admin &middot; v2.4.3</span>
+      </div>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

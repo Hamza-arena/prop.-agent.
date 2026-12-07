@@ -123,7 +123,10 @@ def login() -> str | WerkzeugResponse:
         if _is_safe_next_url(next_url):
             assert next_url is not None
             return redirect(next_url)
-        return redirect(url_for("index"))
+        role_obj = g.db.get(Role, user.role_id)
+        if role_obj and role_obj.name in {"super_admin", "co_admin", "admin"}:
+            return redirect(url_for("admin_dashboard_view"))
+        return redirect(url_for("user_dashboard_view"))
 
     return render_template(
         "auth/login.html",
